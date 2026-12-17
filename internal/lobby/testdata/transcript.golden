@@ -1,0 +1,175 @@
+== public match with bots
+connect player-10-0-0-1 (Alice)
+player-10-0-0-1 POST /v1/matchmaking/ticket -> {"matchmakingTicketSequenceNo":1,"rulesetName":"standard","submitRetryWaitSeconds":1,"ticketId":"\u003cid1\u003e"}
+  player-10-0-0-1 <- {"data":{"data":{"tickets":[{"matchmakingTicketSequenceNo":1,"rulesetName":"standard","submitRetryWaitSeconds":1,"ticketId":"\u003cid1\u003e"}]}},"dataFormatType":"MSG_DATA","dataType":"matchmaking:tickets:submitted","seq":1}
+(matcher ran)
+  player-10-0-0-1 <- {"data":{"data":{"offers":[{"location":{"gameSessionId":"\u003cid2\u003e"},"matchmakingOfferSequenceNo":1,"offerId":"\u003cid3\u003e","rulesetName":"standard"}]}},"dataFormatType":"MSG_DATA","dataType":"matchmaking:offers:created","seq":2}
+player-10-0-0-1 GET /v1/gameSession -> {"gameSessions":[{"createdTimestamp":"\u003ctime\u003e","customData1":"","customData2":"","gameSessionSequenceNo":1,"joinDisabled":false,"matchmaking":{"offerId":"\u003cid3\u003e"},"maxPlayers":3,"maxSpectators":0,"member":{"players":[{"accountId":"player-10-0-0-1","customData1":"","joinState":"RESERVED","joinTimestamp":0,"platform":"steam","serviceProfiles":[]},{"accountId":"bot-1","customData1":"","joinState":"RESERVED","joinTimestamp":0,"platform":"steam","serviceProfiles":[]},{"accountId":"bot-2","customData1":"","joinState":"RESERVED","joinTimestamp":0,"platform":"steam","serviceProfiles":[]}],"spectators":[]},"representative":{"accountId":"player-10-0-0-1"},"serviceEncryptionKey":"","sessionId":"\u003cid2\u003e","signaling":"NONE","supportedService":["steam"],"useCrossPlay":false,"usePlayerSession":false}]}
+player-10-0-0-1 GET /v1/gameSession -> {"gameSessions":[{"createdTimestamp":"\u003ctime\u003e","gameSessionSequenceNo":1,"joinDisabled":false,"matchmaking":{"offerId":"\u003cid3\u003e"},"maxPlayers":3,"member":{"players":[],"spectators":[]},"representative":{"accountId":"player-10-0-0-1"},"serviceEncryptionKey":"","sessionId":"\u003cid2\u003e","signaling":"NONE"}]}
+player-10-0-0-1 GET /v1/gameSession/signaling -> 403 Join the match before connecting to other players.
+player-10-0-0-1 POST /v1/gameSession/member/players -> {"keyword":"","players":[{"accountId":"player-10-0-0-1","customData1":"{\"version\":1,\"nonce\":7}","joinState":"JOINED","joinTimestamp":"\u003ctime\u003e","platform":"steam","serviceProfiles":[{"encryptedUserId":"player-10-0-0-1","nickname":"Alice","service":"capcom"},{"encryptedUserId":"player-10-0-0-1","nickname":"Alice","service":"steam"}]}],"serviceEncryptionKey":"","sessionId":"\u003cid2\u003e"}
+  player-10-0-0-1 <- {"data":{"data":{"gameSessionSequenceNo":2,"member":{"players":[{"accountId":"player-10-0-0-1","customData1":"{\"version\":1,\"nonce\":7}","joinState":"JOINED","joinTimestamp":"\u003ctime\u003e","platform":"steam","serviceProfiles":[{"encryptedUserId":"player-10-0-0-1","nickname":"Alice","service":"capcom"},{"encryptedUserId":"player-10-0-0-1","nickname":"Alice","service":"steam"}]}]},"sessionId":"\u003cid2\u003e"}},"dataFormatType":"MSG_DATA","dataType":"gameSession:member:players:created","seq":3}
+  player-10-0-0-1 <- {"data":{"data":{"gameSessionSequenceNo":3,"member":{"players":[{"accountId":"bot-1","customData1":"{\"nonce\":\u003crandom\u003e,\"version\":1}","joinState":"JOINED","joinTimestamp":"\u003ctime\u003e","platform":"steam","serviceProfiles":[{"encryptedUserId":"bot-1","nickname":"Bot 1","service":"capcom"},{"encryptedUserId":"bot-1","nickname":"Bot 1","service":"steam"}]}]},"sessionId":"\u003cid2\u003e"}},"dataFormatType":"MSG_DATA","dataType":"gameSession:member:players:created","seq":4}
+  player-10-0-0-1 <- {"data":{"data":{"gameSessionSequenceNo":4,"member":{"players":[{"accountId":"bot-2","customData1":"{\"nonce\":\u003crandom\u003e,\"version\":1}","joinState":"JOINED","joinTimestamp":"\u003ctime\u003e","platform":"steam","serviceProfiles":[{"encryptedUserId":"bot-2","nickname":"Bot 2","service":"capcom"},{"encryptedUserId":"bot-2","nickname":"Bot 2","service":"steam"}]}]},"sessionId":"\u003cid2\u003e"}},"dataFormatType":"MSG_DATA","dataType":"gameSession:member:players:created","seq":5}
+player-10-0-0-1 POST /v1/gameSession/member/players -> {"keyword":"","players":[{"accountId":"player-10-0-0-1","customData1":"{\"version\":1,\"nonce\":7}","joinState":"JOINED","joinTimestamp":"\u003ctime\u003e","platform":"steam","serviceProfiles":[{"encryptedUserId":"player-10-0-0-1","nickname":"Alice","service":"capcom"},{"encryptedUserId":"player-10-0-0-1","nickname":"Alice","service":"steam"}]}],"serviceEncryptionKey":"","sessionId":"\u003cid2\u003e"}
+player-10-0-0-1 PATCH /v1/gameSession/signaling -> 400 The connection time limit must be a whole number from 1 to 600 seconds.
+player-10-0-0-1 PATCH /v1/gameSession/signaling -> {}
+  player-10-0-0-1 <- {"data":{"data":{"gameSessionSequenceNo":5,"sessionId":"\u003cid2\u003e","signaling":{"for":"player-10-0-0-1","session":"\u003cid2\u003e"}}},"dataFormatType":"MSG_DATA","dataType":"gameSession:signaling:created","seq":6}
+  signaling: allocate <id2> rep=player-10-0-0-1 members=player-10-0-0-1#7,bot-1#<random>,bot-2#<random>
+player-10-0-0-1 PATCH /v1/gameSession/signaling -> 409 A connection setup with a different time limit is already waiting.
+player-10-0-0-1 GET /v1/gameSession/signaling -> {"for":"player-10-0-0-1","session":"\u003cid2\u003e"}
+player-10-0-0-1 GET /v1/gameSession -> {"gameSessions":[{"createdTimestamp":"\u003ctime\u003e","customData1":"","customData2":"","gameSessionSequenceNo":5,"joinDisabled":false,"matchmaking":{"offerId":"\u003cid3\u003e"},"maxPlayers":3,"maxSpectators":0,"member":{"players":[{"accountId":"player-10-0-0-1","customData1":"{\"version\":1,\"nonce\":7}","joinState":"JOINED","joinTimestamp":"\u003ctime\u003e","platform":"steam","serviceProfiles":[{"encryptedUserId":"player-10-0-0-1","nickname":"Alice","service":"capcom"},{"encryptedUserId":"player-10-0-0-1","nickname":"Alice","service":"steam"}]},{"accountId":"bot-1","customData1":"{\"nonce\":\u003crandom\u003e,\"version\":1}","joinState":"JOINED","joinTimestamp":"\u003ctime\u003e","platform":"steam","serviceProfiles":[{"encryptedUserId":"bot-1","nickname":"Bot 1","service":"capcom"},{"encryptedUserId":"bot-1","nickname":"Bot 1","service":"steam"}]},{"accountId":"bot-2","customData1":"{\"nonce\":\u003crandom\u003e,\"version\":1}","joinState":"JOINED","joinTimestamp":"\u003ctime\u003e","platform":"steam","serviceProfiles":[{"encryptedUserId":"bot-2","nickname":"Bot 2","service":"capcom"},{"encryptedUserId":"bot-2","nickname":"Bot 2","service":"steam"}]}],"spectators":[]},"representative":{"accountId":"player-10-0-0-1"},"serviceEncryptionKey":"","sessionId":"\u003cid2\u003e","signaling":"COMPLETED","supportedService":["steam"],"useCrossPlay":false,"usePlayerSession":false}]}
+player-10-0-0-1 POST /v1/gameSession/sessionMessage -> {}
+  player-10-0-0-1 <- {"data":{"data":{"content":"hello","from":"player-10-0-0-1","gameSessionSequenceNo":6,"sessionId":"\u003cid2\u003e"}},"dataFormatType":"MSG_DATA","dataType":"gameSession:sessionMessage:created","seq":7}
+player-10-0-0-1 POST /v1/gameSession/sessionMessage -> 400 content is missing or empty.
+player-10-0-0-1 PATCH /v1/gameSession/members -> {}
+  player-10-0-0-1 <- {"data":{"data":{"gameSessionSequenceNo":7,"sessionId":"\u003cid2\u003e","skip":0}},"dataFormatType":"MSG_DATA","dataType":"gameSession:operateSequenceNo","seq":8}
+player-10-0-0-1 PATCH /v1/gameSession/members -> {}
+player-10-0-0-1 PATCH /v1/gameSession/members -> 409 Join data can't change after joining. Leave the match and rejoin to change it.
+player-10-0-0-1 PATCH /v1/gameSession/members -> 404 That player isn't in this match.
+player-10-0-0-1 PATCH /v1/gameSession -> {}
+  player-10-0-0-1 <- {"data":{"data":{"gameSessionSequenceNo":8,"joinDisabled":true,"sessionId":"\u003cid2\u003e"}},"dataFormatType":"MSG_DATA","dataType":"gameSession:joinDisabled:updated","seq":9}
+player-10-0-0-1 PATCH /v1/gameSession -> {}
+  player-10-0-0-1 <- {"data":{"data":{"gameSessionSequenceNo":9,"sessionId":"\u003cid2\u003e","skip":0}},"dataFormatType":"MSG_DATA","dataType":"gameSession:operateSequenceNo","seq":10}
+player-10-0-0-1 PATCH /v1/gameSession -> {}
+player-10-0-0-1 POST /v1/matchmaking/ticket -> {"matchmakingTicketSequenceNo":1,"rulesetName":"standard","submitRetryWaitSeconds":1,"ticketId":"\u003cid4\u003e"}
+  player-10-0-0-1 <- {"data":{"data":{"offers":[{"matchmakingOfferSequenceNo":2,"offerId":"\u003cid3\u003e"}]}},"dataFormatType":"MSG_DATA","dataType":"matchmaking:offers:failed","seq":11}
+  player-10-0-0-1 <- {"data":{"data":{"tickets":[{"matchmakingTicketSequenceNo":2,"rulesetName":"standard","submitRetryWaitSeconds":1,"ticketId":"\u003cid1\u003e"}]}},"dataFormatType":"MSG_DATA","dataType":"matchmaking:tickets:failed","seq":12}
+  player-10-0-0-1 <- {"data":{"data":{"tickets":[{"matchmakingTicketSequenceNo":1,"rulesetName":"standard","submitRetryWaitSeconds":1,"ticketId":"\u003cid4\u003e"}]}},"dataFormatType":"MSG_DATA","dataType":"matchmaking:tickets:submitted","seq":13}
+  signaling: remove <id2>
+player-10-0-0-1 DELETE /v1/gameSession/members -> {}
+player-10-0-0-1 GET /v1/gameSession -> 404 That match doesn't exist or has already closed.
+player-10-0-0-1 DELETE /v1/gameSession/members -> {}
+== two players, no bots
+connect player-10-0-0-1 (Alice)
+connect player-10-0-0-2 (Bob)
+player-10-0-0-1 POST /v1/matchmaking/ticket -> {"matchmakingTicketSequenceNo":1,"rulesetName":"standard","submitRetryWaitSeconds":1,"ticketId":"\u003cid1\u003e"}
+  player-10-0-0-1 <- {"data":{"data":{"tickets":[{"matchmakingTicketSequenceNo":1,"rulesetName":"standard","submitRetryWaitSeconds":1,"ticketId":"\u003cid1\u003e"}]}},"dataFormatType":"MSG_DATA","dataType":"matchmaking:tickets:submitted","seq":1}
+player-10-0-0-1 POST /v1/matchmaking/ticket -> {"matchmakingTicketSequenceNo":1,"rulesetName":"standard","submitRetryWaitSeconds":1,"ticketId":"\u003cid1\u003e"}
+player-10-0-0-1 POST /v1/matchmaking/ticket -> 409 Stop your current search before changing its settings.
+player-10-0-0-2 POST /v1/matchmaking/ticket -> {"matchmakingTicketSequenceNo":1,"rulesetName":"standard","submitRetryWaitSeconds":1,"ticketId":"\u003cid2\u003e"}
+  player-10-0-0-2 <- {"data":{"data":{"tickets":[{"matchmakingTicketSequenceNo":1,"rulesetName":"standard","submitRetryWaitSeconds":1,"ticketId":"\u003cid2\u003e"}]}},"dataFormatType":"MSG_DATA","dataType":"matchmaking:tickets:submitted","seq":1}
+(matcher ran)
+  player-10-0-0-1 <- {"data":{"data":{"offers":[{"location":{"gameSessionId":"\u003cid3\u003e"},"matchmakingOfferSequenceNo":1,"offerId":"\u003cid4\u003e","rulesetName":"standard"}]}},"dataFormatType":"MSG_DATA","dataType":"matchmaking:offers:created","seq":2}
+  player-10-0-0-2 <- {"data":{"data":{"offers":[{"location":{"gameSessionId":"\u003cid3\u003e"},"matchmakingOfferSequenceNo":1,"offerId":"\u003cid4\u003e","rulesetName":"standard"}]}},"dataFormatType":"MSG_DATA","dataType":"matchmaking:offers:created","seq":2}
+player-10-0-0-1 POST /v1/gameSession/member/players -> {"keyword":"","players":[{"accountId":"player-10-0-0-1","customData1":"{\"version\":1,\"nonce\":7}","joinState":"JOINED","joinTimestamp":"\u003ctime\u003e","platform":"steam","serviceProfiles":[{"encryptedUserId":"player-10-0-0-1","nickname":"Alice","service":"capcom"},{"encryptedUserId":"player-10-0-0-1","nickname":"Alice","service":"steam"}]}],"serviceEncryptionKey":"","sessionId":"\u003cid3\u003e"}
+  player-10-0-0-1 <- {"data":{"data":{"gameSessionSequenceNo":2,"member":{"players":[{"accountId":"player-10-0-0-1","customData1":"{\"version\":1,\"nonce\":7}","joinState":"JOINED","joinTimestamp":"\u003ctime\u003e","platform":"steam","serviceProfiles":[{"encryptedUserId":"player-10-0-0-1","nickname":"Alice","service":"capcom"},{"encryptedUserId":"player-10-0-0-1","nickname":"Alice","service":"steam"}]}]},"sessionId":"\u003cid3\u003e"}},"dataFormatType":"MSG_DATA","dataType":"gameSession:member:players:created","seq":3}
+  player-10-0-0-2 <- {"data":{"data":{"gameSessionSequenceNo":2,"member":{"players":[{"accountId":"player-10-0-0-1","customData1":"{\"version\":1,\"nonce\":7}","joinState":"JOINED","joinTimestamp":"\u003ctime\u003e","platform":"steam","serviceProfiles":[{"encryptedUserId":"player-10-0-0-1","nickname":"Alice","service":"capcom"},{"encryptedUserId":"player-10-0-0-1","nickname":"Alice","service":"steam"}]}]},"sessionId":"\u003cid3\u003e"}},"dataFormatType":"MSG_DATA","dataType":"gameSession:member:players:created","seq":3}
+player-10-0-0-1 PATCH /v1/gameSession/signaling -> {}
+player-10-0-0-2 PATCH /v1/gameSession/signaling -> 403 Only the match host, once joined, can do this.
+player-10-0-0-2 POST /v1/gameSession/member/players -> {"keyword":"","players":[{"accountId":"player-10-0-0-2","customData1":"{\"version\":1,\"nonce\":8}","joinState":"JOINED","joinTimestamp":"\u003ctime\u003e","platform":"steam","serviceProfiles":[{"encryptedUserId":"player-10-0-0-2","nickname":"Bob","service":"capcom"},{"encryptedUserId":"player-10-0-0-2","nickname":"Bob","service":"steam"}]}],"serviceEncryptionKey":"","sessionId":"\u003cid3\u003e"}
+  player-10-0-0-1 <- {"data":{"data":{"gameSessionSequenceNo":3,"member":{"players":[{"accountId":"player-10-0-0-2","customData1":"{\"version\":1,\"nonce\":8}","joinState":"JOINED","joinTimestamp":"\u003ctime\u003e","platform":"steam","serviceProfiles":[{"encryptedUserId":"player-10-0-0-2","nickname":"Bob","service":"capcom"},{"encryptedUserId":"player-10-0-0-2","nickname":"Bob","service":"steam"}]}]},"sessionId":"\u003cid3\u003e"}},"dataFormatType":"MSG_DATA","dataType":"gameSession:member:players:created","seq":4}
+  player-10-0-0-1 <- {"data":{"data":{"gameSessionSequenceNo":4,"sessionId":"\u003cid3\u003e","signaling":{"for":"player-10-0-0-1","session":"\u003cid3\u003e"}}},"dataFormatType":"MSG_DATA","dataType":"gameSession:signaling:created","seq":5}
+  player-10-0-0-2 <- {"data":{"data":{"gameSessionSequenceNo":3,"member":{"players":[{"accountId":"player-10-0-0-2","customData1":"{\"version\":1,\"nonce\":8}","joinState":"JOINED","joinTimestamp":"\u003ctime\u003e","platform":"steam","serviceProfiles":[{"encryptedUserId":"player-10-0-0-2","nickname":"Bob","service":"capcom"},{"encryptedUserId":"player-10-0-0-2","nickname":"Bob","service":"steam"}]}]},"sessionId":"\u003cid3\u003e"}},"dataFormatType":"MSG_DATA","dataType":"gameSession:member:players:created","seq":4}
+  player-10-0-0-2 <- {"data":{"data":{"gameSessionSequenceNo":4,"sessionId":"\u003cid3\u003e","signaling":{"for":"player-10-0-0-2","session":"\u003cid3\u003e"}}},"dataFormatType":"MSG_DATA","dataType":"gameSession:signaling:created","seq":5}
+  signaling: allocate <id3> rep=player-10-0-0-1 members=player-10-0-0-1#7,player-10-0-0-2#8
+player-10-0-0-2 PATCH /v1/gameSession/members -> 403 You can't change another player's settings.
+disconnect player-10-0-0-2
+  player-10-0-0-1 <- {"data":{"data":{"offers":[{"matchmakingOfferSequenceNo":2,"offerId":"\u003cid4\u003e"}]}},"dataFormatType":"MSG_DATA","dataType":"matchmaking:offers:failed","seq":6}
+  player-10-0-0-1 <- {"data":{"data":{"tickets":[{"matchmakingTicketSequenceNo":2,"rulesetName":"standard","submitRetryWaitSeconds":1,"ticketId":"\u003cid1\u003e"}]}},"dataFormatType":"MSG_DATA","dataType":"matchmaking:tickets:failed","seq":7}
+  signaling: remove <id3>
+player-10-0-0-1 GET /v1/gameSession -> 404 That match doesn't exist or has already closed.
+== private lobby
+connect player-10-0-0-1 (Alice)
+connect player-10-0-0-2 (Bob)
+connect player-10-0-0-3 (Player 3)
+player-10-0-0-1 POST /v1/gameSession -> 400 A match must allow between 2 and 10 players.
+player-10-0-0-1 POST /v1/gameSession -> 400 The new match has a setting this server doesn't support.
+player-10-0-0-1 POST /v1/gameSession -> 400 Create the match with yourself as the only host.
+player-10-0-0-1 POST /v1/gameSession -> {"gameSessions":[{"gameSessionSequenceNo":2,"keyword":"\u003ckw1\u003e","member":{"players":[{"accountId":"player-10-0-0-1","customData1":"{\"version\":1,\"nonce\":1}","joinState":"JOINED","joinTimestamp":"\u003ctime\u003e","platform":"steam","serviceProfiles":[{"encryptedUserId":"player-10-0-0-1","nickname":"Alice","service":"capcom"},{"encryptedUserId":"player-10-0-0-1","nickname":"Alice","service":"steam"}]}],"spectators":[]},"serviceEncryptionKey":"","sessionId":"\u003cid2\u003e"}]}
+  player-10-0-0-1 <- {"data":{"data":{"gameSessionSequenceNo":2,"member":{"players":[{"accountId":"player-10-0-0-1","customData1":"{\"version\":1,\"nonce\":1}","joinState":"JOINED","joinTimestamp":"\u003ctime\u003e","platform":"steam","serviceProfiles":[{"encryptedUserId":"player-10-0-0-1","nickname":"Alice","service":"capcom"},{"encryptedUserId":"player-10-0-0-1","nickname":"Alice","service":"steam"}]}]},"sessionId":"\u003cid2\u003e"}},"dataFormatType":"MSG_DATA","dataType":"gameSession:member:players:created","seq":1}
+player-10-0-0-1 POST /v1/gameSession -> 409 Leave your current match before creating another.
+player-10-0-0-1 POST /v1/matchmaking/ticket -> 409 Leave your current match before searching for another.
+player-10-0-0-2 POST /v1/gameSession/member/players -> 404 That match doesn't exist or has already closed.
+player-10-0-0-2 POST /v1/gameSession/member/players -> 403 You weren't invited to this match.
+player-10-0-0-2 POST /v1/gameSession/member/players -> 403 You can only join as yourself.
+player-10-0-0-2 POST /v1/gameSession/member/players -> 400 Players can only be added by joining directly.
+player-10-0-0-2 POST /v1/gameSession/member/players -> 400 Join data is invalid: it needs a numeric version and nonce.
+player-10-0-0-2 POST /v1/gameSession/member/players -> {"keyword":"\u003ckw1\u003e","players":[{"accountId":"player-10-0-0-2","customData1":"{\"version\":1,\"nonce\":8}","joinState":"JOINED","joinTimestamp":"\u003ctime\u003e","platform":"steam","serviceProfiles":[{"encryptedUserId":"player-10-0-0-2","nickname":"Bob","service":"capcom"},{"encryptedUserId":"player-10-0-0-2","nickname":"Bob","service":"steam"}]}],"serviceEncryptionKey":"","sessionId":"\u003cid2\u003e"}
+  player-10-0-0-1 <- {"data":{"data":{"gameSessionSequenceNo":3,"member":{"players":[{"accountId":"player-10-0-0-2","customData1":"{\"version\":1,\"nonce\":8}","joinState":"JOINED","joinTimestamp":"\u003ctime\u003e","platform":"steam","serviceProfiles":[{"encryptedUserId":"player-10-0-0-2","nickname":"Bob","service":"capcom"},{"encryptedUserId":"player-10-0-0-2","nickname":"Bob","service":"steam"}]}]},"sessionId":"\u003cid2\u003e"}},"dataFormatType":"MSG_DATA","dataType":"gameSession:member:players:created","seq":2}
+  player-10-0-0-2 <- {"data":{"data":{"gameSessionSequenceNo":3,"member":{"players":[{"accountId":"player-10-0-0-2","customData1":"{\"version\":1,\"nonce\":8}","joinState":"JOINED","joinTimestamp":"\u003ctime\u003e","platform":"steam","serviceProfiles":[{"encryptedUserId":"player-10-0-0-2","nickname":"Bob","service":"capcom"},{"encryptedUserId":"player-10-0-0-2","nickname":"Bob","service":"steam"}]}]},"sessionId":"\u003cid2\u003e"}},"dataFormatType":"MSG_DATA","dataType":"gameSession:member:players:created","seq":1}
+player-10-0-0-3 POST /v1/gameSession/member/players -> 409 That match is closed or full.
+player-10-0-0-2 PATCH /v1/gameSession -> 403 Only the match host can do this.
+player-10-0-0-2 GET /v1/gameSession -> {"gameSessions":[{"createdTimestamp":"\u003ctime\u003e","customData1":"","customData2":"lobby","gameSessionSequenceNo":3,"joinDisabled":false,"matchmaking":{"offerId":""},"maxPlayers":2,"maxSpectators":0,"member":{"players":[{"accountId":"player-10-0-0-1","customData1":"{\"version\":1,\"nonce\":1}","joinState":"JOINED","joinTimestamp":"\u003ctime\u003e","platform":"steam","serviceProfiles":[{"encryptedUserId":"player-10-0-0-1","nickname":"Alice","service":"capcom"},{"encryptedUserId":"player-10-0-0-1","nickname":"Alice","service":"steam"}]},{"accountId":"player-10-0-0-2","customData1":"{\"version\":1,\"nonce\":8}","joinState":"JOINED","joinTimestamp":"\u003ctime\u003e","platform":"steam","serviceProfiles":[{"encryptedUserId":"player-10-0-0-2","nickname":"Bob","service":"capcom"},{"encryptedUserId":"player-10-0-0-2","nickname":"Bob","service":"steam"}]}],"spectators":[]},"representative":{"accountId":"player-10-0-0-1"},"serviceEncryptionKey":"","sessionId":"\u003cid2\u003e","signaling":"NONE","supportedService":["steam"],"useCrossPlay":false,"usePlayerSession":false}]}
+player-10-0-0-2 PATCH /v1/gameSession/signaling -> 403 Only the match host, once joined, can do this.
+player-10-0-0-1 PATCH /v1/gameSession/signaling -> {}
+  player-10-0-0-1 <- {"data":{"data":{"gameSessionSequenceNo":4,"sessionId":"\u003cid2\u003e","signaling":{"for":"player-10-0-0-1","session":"\u003cid2\u003e"}}},"dataFormatType":"MSG_DATA","dataType":"gameSession:signaling:created","seq":3}
+  player-10-0-0-2 <- {"data":{"data":{"gameSessionSequenceNo":4,"sessionId":"\u003cid2\u003e","signaling":{"for":"player-10-0-0-2","session":"\u003cid2\u003e"}}},"dataFormatType":"MSG_DATA","dataType":"gameSession:signaling:created","seq":2}
+  signaling: allocate <id2> rep=player-10-0-0-1 members=player-10-0-0-1#1,player-10-0-0-2#8
+player-10-0-0-1 DELETE /v1/gameSession/members -> {}
+  player-10-0-0-1 <- {"data":{"data":{"gameSessionSequenceNo":5,"member":{"players":[{"accountId":"player-10-0-0-2","customData1":"{\"version\":1,\"nonce\":8}","joinState":"CLIENT_KILLED","joinTimestamp":"\u003ctime\u003e","platform":"steam","serviceProfiles":[{"encryptedUserId":"player-10-0-0-2","nickname":"Bob","service":"capcom"},{"encryptedUserId":"player-10-0-0-2","nickname":"Bob","service":"steam"}]}]},"sessionId":"\u003cid2\u003e"}},"dataFormatType":"MSG_DATA","dataType":"gameSession:member:players:deleted","seq":4}
+  player-10-0-0-2 <- {"data":{"data":{"gameSessionSequenceNo":5,"member":{"players":[{"accountId":"player-10-0-0-2","customData1":"{\"version\":1,\"nonce\":8}","joinState":"CLIENT_KILLED","joinTimestamp":"\u003ctime\u003e","platform":"steam","serviceProfiles":[{"encryptedUserId":"player-10-0-0-2","nickname":"Bob","service":"capcom"},{"encryptedUserId":"player-10-0-0-2","nickname":"Bob","service":"steam"}]}]},"sessionId":"\u003cid2\u003e"}},"dataFormatType":"MSG_DATA","dataType":"gameSession:member:players:deleted","seq":3}
+  signaling: remove <id2>
+player-10-0-0-1 PATCH /v1/gameSession -> {}
+  player-10-0-0-1 <- {"data":{"data":{"gameSessionSequenceNo":6,"joinDisabled":true,"sessionId":"\u003cid2\u003e"}},"dataFormatType":"MSG_DATA","dataType":"gameSession:joinDisabled:updated","seq":5}
+player-10-0-0-3 POST /v1/gameSession/member/players -> 409 That match is closed or full.
+player-10-0-0-1 DELETE /v1/gameSession -> {}
+  signaling: remove <id2>
+player-10-0-0-1 DELETE /v1/gameSession -> {}
+== bot host
+connect player-10-0-0-1 (Alice)
+player-10-0-0-1 POST /v1/matchmaking/ticket -> {"matchmakingTicketSequenceNo":1,"rulesetName":"standard","submitRetryWaitSeconds":1,"ticketId":"\u003cid1\u003e"}
+  player-10-0-0-1 <- {"data":{"data":{"tickets":[{"matchmakingTicketSequenceNo":1,"rulesetName":"standard","submitRetryWaitSeconds":1,"ticketId":"\u003cid1\u003e"}]}},"dataFormatType":"MSG_DATA","dataType":"matchmaking:tickets:submitted","seq":1}
+(matcher ran)
+  player-10-0-0-1 <- {"data":{"data":{"offers":[{"location":{"gameSessionId":"\u003cid2\u003e"},"matchmakingOfferSequenceNo":1,"offerId":"\u003cid3\u003e","rulesetName":"standard"}]}},"dataFormatType":"MSG_DATA","dataType":"matchmaking:offers:created","seq":2}
+player-10-0-0-1 GET /v1/gameSession -> {"gameSessions":[{"createdTimestamp":"\u003ctime\u003e","gameSessionSequenceNo":1,"matchmaking":{"offerId":"\u003cid3\u003e"},"maxPlayers":2,"member":{"players":[{"accountId":"player-10-0-0-1","customData1":"","joinState":"RESERVED","joinTimestamp":0,"platform":"steam","serviceProfiles":[]},{"accountId":"bot-1","customData1":"","joinState":"RESERVED","joinTimestamp":0,"platform":"steam","serviceProfiles":[]}],"spectators":[]},"representative":{"accountId":"bot-1"},"serviceEncryptionKey":"","sessionId":"\u003cid2\u003e","signaling":"NONE"}]}
+player-10-0-0-1 PATCH /v1/gameSession/signaling -> 403 Only the match host, once joined, can do this.
+player-10-0-0-1 POST /v1/gameSession/member/players -> {"keyword":"","players":[{"accountId":"player-10-0-0-1","customData1":"{\"version\":1,\"nonce\":7}","joinState":"JOINED","joinTimestamp":"\u003ctime\u003e","platform":"steam","serviceProfiles":[{"encryptedUserId":"player-10-0-0-1","nickname":"Alice","service":"capcom"},{"encryptedUserId":"player-10-0-0-1","nickname":"Alice","service":"steam"}]}],"serviceEncryptionKey":"","sessionId":"\u003cid2\u003e"}
+  player-10-0-0-1 <- {"data":{"data":{"gameSessionSequenceNo":2,"member":{"players":[{"accountId":"player-10-0-0-1","customData1":"{\"version\":1,\"nonce\":7}","joinState":"JOINED","joinTimestamp":"\u003ctime\u003e","platform":"steam","serviceProfiles":[{"encryptedUserId":"player-10-0-0-1","nickname":"Alice","service":"capcom"},{"encryptedUserId":"player-10-0-0-1","nickname":"Alice","service":"steam"}]}]},"sessionId":"\u003cid2\u003e"}},"dataFormatType":"MSG_DATA","dataType":"gameSession:member:players:created","seq":3}
+  player-10-0-0-1 <- {"data":{"data":{"gameSessionSequenceNo":3,"member":{"players":[{"accountId":"bot-1","customData1":"{\"nonce\":\u003crandom\u003e,\"version\":1}","joinState":"JOINED","joinTimestamp":"\u003ctime\u003e","platform":"steam","serviceProfiles":[{"encryptedUserId":"bot-1","nickname":"Bot 1","service":"capcom"},{"encryptedUserId":"bot-1","nickname":"Bot 1","service":"steam"}]}]},"sessionId":"\u003cid2\u003e"}},"dataFormatType":"MSG_DATA","dataType":"gameSession:member:players:created","seq":4}
+  player-10-0-0-1 <- {"data":{"data":{"gameSessionSequenceNo":4,"sessionId":"\u003cid2\u003e","signaling":{"for":"player-10-0-0-1","session":"\u003cid2\u003e"}}},"dataFormatType":"MSG_DATA","dataType":"gameSession:signaling:created","seq":5}
+  signaling: allocate <id2> rep=bot-1 members=player-10-0-0-1#7,bot-1#<random>
+player-10-0-0-1 DELETE /v1/gameSession -> 403 Only the match host can do this.
+== short match after fill wait
+connect player-10-0-0-1 (Alice)
+connect player-10-0-0-2 (Bob)
+connect player-10-0-0-3 (Player 3)
+player-10-0-0-1 POST /v1/matchmaking/ticket -> {"matchmakingTicketSequenceNo":1,"rulesetName":"standard","submitRetryWaitSeconds":1,"ticketId":"\u003cid1\u003e"}
+  player-10-0-0-1 <- {"data":{"data":{"tickets":[{"matchmakingTicketSequenceNo":1,"rulesetName":"standard","submitRetryWaitSeconds":1,"ticketId":"\u003cid1\u003e"}]}},"dataFormatType":"MSG_DATA","dataType":"matchmaking:tickets:submitted","seq":1}
+player-10-0-0-3 POST /v1/matchmaking/ticket -> {"matchmakingTicketSequenceNo":1,"rulesetName":"standard","submitRetryWaitSeconds":1,"ticketId":"\u003cid2\u003e"}
+  player-10-0-0-3 <- {"data":{"data":{"tickets":[{"matchmakingTicketSequenceNo":1,"rulesetName":"standard","submitRetryWaitSeconds":1,"ticketId":"\u003cid2\u003e"}]}},"dataFormatType":"MSG_DATA","dataType":"matchmaking:tickets:submitted","seq":1}
+player-10-0-0-2 POST /v1/matchmaking/ticket -> {"matchmakingTicketSequenceNo":1,"rulesetName":"standard","submitRetryWaitSeconds":1,"ticketId":"\u003cid3\u003e"}
+  player-10-0-0-2 <- {"data":{"data":{"tickets":[{"matchmakingTicketSequenceNo":1,"rulesetName":"standard","submitRetryWaitSeconds":1,"ticketId":"\u003cid3\u003e"}]}},"dataFormatType":"MSG_DATA","dataType":"matchmaking:tickets:submitted","seq":1}
+(matcher ran)
+  player-10-0-0-1 <- {"data":{"data":{"offers":[{"location":{"gameSessionId":"\u003cid4\u003e"},"matchmakingOfferSequenceNo":1,"offerId":"\u003cid5\u003e","rulesetName":"standard"}]}},"dataFormatType":"MSG_DATA","dataType":"matchmaking:offers:created","seq":2}
+  player-10-0-0-2 <- {"data":{"data":{"offers":[{"location":{"gameSessionId":"\u003cid4\u003e"},"matchmakingOfferSequenceNo":1,"offerId":"\u003cid5\u003e","rulesetName":"standard"}]}},"dataFormatType":"MSG_DATA","dataType":"matchmaking:offers:created","seq":2}
+== errors, cancel and replay
+connect player-10-0-0-1 (Alice)
+player-10-0-0-1 GET /v1/somewhere -> 404 This matchmaking address doesn't exist.
+player-10-0-0-1 PUT /v1/matchmaking/ticket -> 405 This request type isn't allowed here; use POST or DELETE.
+player-10-0-0-1 POST /v1/matchmaking/ticket -> 400 rulesetName is missing or empty.
+player-10-0-0-1 POST /v1/matchmaking/ticket -> 400 You can only search for a match for yourself, one player at a time.
+player-10-0-0-1 POST /v1/matchmaking/ticket -> 400 You can only search for a match for yourself, one player at a time.
+player-10-0-0-1 POST /v1/matchmaking/ticket -> 400 Choose at least one region to search in.
+player-10-0-0-1 DELETE /v1/matchmaking/ticket -> 404 That search doesn't exist or has already ended.
+player-10-0-0-1 POST /v1/matchmaking/ticket -> {"matchmakingTicketSequenceNo":1,"rulesetName":"standard","submitRetryWaitSeconds":1,"ticketId":"\u003cid1\u003e"}
+  player-10-0-0-1 <- {"data":{"data":{"tickets":[{"matchmakingTicketSequenceNo":1,"rulesetName":"standard","submitRetryWaitSeconds":1,"ticketId":"\u003cid1\u003e"}]}},"dataFormatType":"MSG_DATA","dataType":"matchmaking:tickets:submitted","seq":1}
+player-10-0-0-1 DELETE /v1/matchmaking/ticket -> {}
+  player-10-0-0-1 <- {"data":{"data":{"tickets":[{"matchmakingTicketSequenceNo":2,"rulesetName":"standard","submitRetryWaitSeconds":1,"ticketId":"\u003cid1\u003e"}]}},"dataFormatType":"MSG_DATA","dataType":"matchmaking:tickets:canceled","seq":2}
+player-10-0-0-1 DELETE /v1/matchmaking/ticket -> {}
+player-10-0-0-1 GET /v1/gameSession/invitation -> {"invitations":[]}
+player-10-0-0-1 GET /v1/gameSession/spectators -> 501 Spectating isn't supported.
+player-10-0-0-1 GET /v1/gameSession -> 400 No match was specified.
+player-10-0-0-1 GET /v1/gameSession -> 404 That match doesn't exist or has already closed.
+player-10-0-0-1 GET /v1/gameSession/members -> 400 Specify exactly one match.
+player-10-0-0-1 DELETE /v1/gameSession -> {}
+player-10-0-0-1 DELETE /v1/gameSession/members -> {}
+player-10-0-0-1 POST /v1/gameSession/member/players -> 404 That match doesn't exist or has already closed.
+player-10-0-0-1 POST /v1/gameSession -> {"gameSessions":[{"gameSessionSequenceNo":2,"keyword":"\u003ckw2\u003e","member":{"players":[{"accountId":"player-10-0-0-1","customData1":"{\"version\":1,\"nonce\":1}","joinState":"JOINED","joinTimestamp":"\u003ctime\u003e","platform":"steam","serviceProfiles":[{"encryptedUserId":"player-10-0-0-1","nickname":"Alice","service":"capcom"},{"encryptedUserId":"player-10-0-0-1","nickname":"Alice","service":"steam"}]}],"spectators":[]},"serviceEncryptionKey":"","sessionId":"\u003cid3\u003e"}]}
+  player-10-0-0-1 <- {"data":{"data":{"gameSessionSequenceNo":2,"member":{"players":[{"accountId":"player-10-0-0-1","customData1":"{\"version\":1,\"nonce\":1}","joinState":"JOINED","joinTimestamp":"\u003ctime\u003e","platform":"steam","serviceProfiles":[{"encryptedUserId":"player-10-0-0-1","nickname":"Alice","service":"capcom"},{"encryptedUserId":"player-10-0-0-1","nickname":"Alice","service":"steam"}]}]},"sessionId":"\u003cid3\u003e"}},"dataFormatType":"MSG_DATA","dataType":"gameSession:member:players:created","seq":3}
+player-10-0-0-1 GET /v1/gameSession -> 400 No match was specified.
+player-10-0-0-1 POST /v1/gameSession -> 409 Leave your current match before creating another.
+player-10-0-0-1 PUT /v1/gameSession -> 405 This request type isn't allowed here; use GET, POST, PATCH or DELETE.
+player-10-0-0-1 GET /v1/gameSession/member/players -> 405 This request type isn't allowed here; use POST to join.
+player-10-0-0-1 GET /v1/gameSession/members -> 405 This request type isn't allowed here; use PATCH or DELETE.
+player-10-0-0-1 DELETE /v1/gameSession/signaling -> 405 This request type isn't allowed here; use GET or PATCH.
+player-10-0-0-1 GET /v1/gameSession/sessionMessage -> 405 This request type isn't allowed here; use POST.
+player-10-0-0-1 GET /v1/gameSession/other -> 404 This match address doesn't exist.
+player-10-0-0-1 PATCH /v1/gameSession/members -> 404 That player isn't in this match.
+ack and replays
+  player-10-0-0-1 <- {"command":"assign","dataFormatType":"CMD_RESPONSE"}
+  player-10-0-0-1 <- {"data":{"data":{"tickets":[{"matchmakingTicketSequenceNo":1,"rulesetName":"standard","submitRetryWaitSeconds":1,"ticketId":"\u003cid1\u003e"}]}},"dataFormatType":"MSG_DATA","dataType":"matchmaking:tickets:submitted","seq":1}
+  player-10-0-0-1 <- {"data":{"data":{"tickets":[{"matchmakingTicketSequenceNo":2,"rulesetName":"standard","submitRetryWaitSeconds":1,"ticketId":"\u003cid1\u003e"}]}},"dataFormatType":"MSG_DATA","dataType":"matchmaking:tickets:canceled","seq":2}
+  player-10-0-0-1 <- {"command":"retransmission","dataFormatType":"CMD_RESPONSE"}
+  player-10-0-0-1 <- {"command":"retransmission","dataFormatType":"CMD_RESPONSE"}
+  player-10-0-0-1 <- {"command":"retransmission","dataFormatType":"CMD_RESPONSE"}
