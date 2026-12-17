@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Re:Verse Mock Panel</title>
+<style>
+:root{--bg:#f6f5f2;--card:#fff;--ink:#1c1b19;--mute:#6b6862;--line:#e2dfd8;--acc:#b3261e;--ok:#2e7d32;--warn:#b26a00;--field:#fbfaf8}
+@media (prefers-color-scheme:dark){:root{--bg:#141312;--card:#1d1c1a;--ink:#ecebe7;--mute:#9b978f;--line:#33312d;--acc:#ef5350;--ok:#66bb6a;--warn:#ffb74d;--field:#252321}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+main{max-width:860px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:20px;margin:0 0 2px}.sub{color:var(--mute);margin:0 0 18px;font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:14px}
+.card h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:0 0 12px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.status{display:flex;gap:18px;flex-wrap:wrap;font-size:14px}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:var(--mute)}
+.on .dot{background:var(--ok)}.warn{color:var(--warn)}
+button{font:inherit;padding:8px 16px;border-radius:7px;border:1px solid var(--line);background:var(--field);color:var(--ink);cursor:pointer}
+button.primary{background:var(--acc);border-color:var(--acc);color:#fff}button:disabled{opacity:.45;cursor:default}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px 18px}
+label{display:block;font-size:13px;color:var(--mute)}label b{color:var(--ink);font-weight:600;float:right}
+select.bc{margin-top:6px}
+input[type=text],select{width:100%;margin-top:4px;padding:7px 9px;border-radius:6px;border:1px solid var(--line);background:var(--field);color:var(--ink);font:inherit}
+input[type=range]{width:100%;margin-top:6px;accent-color:var(--acc)}
+.check{display:flex;gap:8px;align-items:center;color:var(--ink);font-size:14px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}.seg button{border:0;border-radius:0}
+.seg button.sel{background:var(--acc);color:#fff}
+.note{font-size:13px;color:var(--mute);margin:8px 0 0}
+pre{margin:0;font:12px/1.5 ui-monospace,monospace;white-space:pre-wrap;word-break:break-all;color:var(--mute);max-height:260px;overflow:auto}
+#msg{min-height:20px;font-size:13px;margin-top:10px}
+</style></head><body><main>
+<h1>Re:Verse Mock Panel</h1><p class="sub">Offline server for RE:Verse - start it here, then search for a match in the game.</p>
+
+<section class="card"><h2>Server</h2>
+ <div class="status">
+  <span id="s-server"><span class="dot"></span>Server</span>
+  <span id="s-tracker"><span class="dot"></span>Tracker</span>
+  <span id="s-game"><span class="dot"></span>Game</span>
+  <span id="s-match"><span class="dot"></span>In match</span>
+ </div>
+ <p class="note" id="s-detail"></p>
+ <div class="row" style="margin-top:12px">
+  <button class="primary" id="b-play" hidden title="Start the server and launch Re:Verse through Steam">Play</button>
+  <button class="primary" id="b-start">Start</button><button id="b-restart">Save &amp; restart</button><button id="b-stop">Stop</button>
+  <button id="b-save">Save settings</button>
+ </div>
+ <div id="msg"></div>
+</section>
+
+<section class="card" id="setup" hidden><h2>Setup</h2>
+ <p class="note" id="su-game" style="margin-top:0"></p>
+ <p class="note" id="su-ach"></p>
+ <p class="note" id="su-short"></p>
+ <div class="row" style="margin-top:12px">
+  <div class="seg" id="su-choice"><button data-v="1">Block achievements</button><button data-v="0">Allow achievements</button></div>
+  <button id="b-setup">Install</button><button id="b-uninstall" hidden>Uninstall</button>
+ </div>
+ <p class="note" id="su-root"></p>
+ <p class="note">Your choice: playing offline against bots can unlock Re:Verse achievements on your Steam profile. Blocking puts a
+  wrapper in front of the game's steam_api64.dll; allowing leaves the game's files untouched. Change it here any time (with the game closed).</p>
+ <div id="su-msg" style="min-height:20px;font-size:13px;margin-top:10px"></div>
+</section>
+
+<section class="card"><h2>Match</h2>
+ <div class="grid">
+  <div><label>Mode</label><div class="seg" id="mode" style="margin-top:6px">
+   <button data-v="host">You host</button><button data-v="joiner">Bot hosts</button></div>
+   <p class="note" id="mode-note"></p></div>
+  <div><label>Bots <b id="v-bots"></b></label><input type="range" id="bots" min="0" max="5" step="1"></div>
+  <div><label>People <b id="v-people"></b></label><input type="range" id="people" min="1" max="6" step="1">
+   <p class="note" id="people-note"></p></div>
+  <div><label>Map (experimental)</label><select id="stage"><option value="0">Random (the game picks)</option>
+   <option value="1">Raccoon City Police Station</option><option value="2">Baker House</option><option value="3">Village</option>
+   <option value="4">Tutorial map (untested)</option><option value="5">Playground / practice area (untested)</option></select></div>
+  <div><label>Match length (experimental)</label><select id="match_min"><option value="0">Default (5 minutes)</option>
+   <option value="1">1 minute</option><option value="2">2 minutes</option><option value="3">3 minutes</option><option value="4">4 minutes</option>
+   <option value="7">7 minutes</option><option value="10">10 minutes</option><option value="15">15 minutes</option>
+   <option value="20">20 minutes</option><option value="30">30 minutes</option></select></div>
+  <div><label>Game content (title update)</label><select id="tu"></select></div>
+ </div>
+ <p class="note">Game content: the title update the server tells the game it is on. The launch roster ends at Chris; Umber Eyes, Canine, Lobo,
+  Night Howl and Tundra came with later updates. Title update 3.5 is the latest one the game accepts and has all of them; anything newer makes the game say a newer version is
+  available. Applies after restarting the server and the game.</p>
+</section>
+
+<section class="card"><h2>Names &amp; characters</h2>
+ <div class="grid">
+  <label>You<input type="text" id="player_name" maxlength="16"></label>
+  <div><label>Bot 1<input type="text" class="bn" maxlength="16"></label><select class="bc"></select></div>
+  <div><label>Bot 2<input type="text" class="bn" maxlength="16"></label><select class="bc"></select></div>
+  <div><label>Bot 3<input type="text" class="bn" maxlength="16"></label><select class="bc"></select></div>
+  <div><label>Bot 4<input type="text" class="bn" maxlength="16"></label><select class="bc"></select></div>
+  <div><label>Bot 5<input type="text" class="bn" maxlength="16"></label><select class="bc"></select></div>
+ </div>
+ <p class="note" id="chars-note"></p>
+</section>
+
+<section class="card" id="behaviour"><h2>Bot behaviour</h2>
+ <div class="grid">
+  <label class="check"><input type="checkbox" id="shoot"> Bots shoot</label>
+  <label class="check"><input type="checkbox" id="move_shoot"> Shoot while moving</label>
+  <label class="check"><input type="checkbox" id="infinite_ammo"> Infinite ammo (no reloads)</label>
+  <label class="check"><input type="checkbox" id="creature"> Control creature form after death</label>
+  <div><label>Missed shots <b id="v-miss_chance"></b></label><input type="range" id="miss_chance" min="0" max="1" step="0.05"></div>
+  <div><label>Aim spread (m) <b id="v-spread"></b></label><input type="range" id="spread" min="0" max="3" step="0.1"></div>
+  <div><label>Fire rate (shots/s) <b id="v-fire_rate"></b></label><input type="range" id="fire_rate" min="1" max="12" step="0.5"></div>
+  <div><label>Shots per burst <b id="v-burst"></b></label><input type="range" id="burst" min="1" max="12" step="1"></div>
+  <div><label>Pause between bursts (s) <b id="v-burst_pause"></b></label><input type="range" id="burst_pause" min="0.3" max="6" step="0.1"></div>
+  <div><label>Shooting range (m) <b id="v-shoot_range"></b></label><input type="range" id="shoot_range" min="5" max="50" step="1"></div>
+  <div><label>Reaction time (s) <b id="v-reaction"></b></label><input type="range" id="reaction" min="0.2" max="3" step="0.1"></div>
+  <div><label>Run speed (m/s) <b id="v-speed"></b></label><input type="range" id="speed" min="1.5" max="5" step="0.1"></div>
+  <div><label>Walk speed while aiming (m/s) <b id="v-aim_speed"></b></label><input type="range" id="aim_speed" min="0.5" max="4" step="0.1"></div>
+  <div><label>Closest distance to you (m) <b id="v-near"></b></label><input type="range" id="near" min="2" max="25" step="1"></div>
+  <div><label>Furthest distance (m) <b id="v-far"></b></label><input type="range" id="far" min="4" max="35" step="1"></div>
+  <div><label>Dodge-roll chance <b id="v-roll_chance"></b></label><input type="range" id="roll_chance" min="0" max="1" step="0.05"></div>
+ </div>
+ <p class="note">Bot changes apply when the server (re)starts. Restarting kicks you out of a match in progress.</p>
+</section>
+
+<section class="card"><h2>Recent events</h2><pre id="events">-</pre></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const pct=v=>Math.round(v*100)+'%';
+const SL={miss_chance:pct,roll_chance:pct,spread:v=>(+v).toFixed(1),fire_rate:v=>(+v).toFixed(1),shoot_range:v=>v,
+  reaction:v=>(+v).toFixed(1)+'-'+(+v+0.4).toFixed(1),speed:v=>(+v).toFixed(1),aim_speed:v=>(+v).toFixed(1),burst:v=>Math.max(1,Math.floor(v/2))+'-'+v,burst_pause:v=>(+v).toFixed(1)+'-'+(v*2.5).toFixed(1),near:v=>v,far:v=>v,bots:v=>+v?v:'none',people:v=>v};
+let S=null, ST=null, dirty=false;
+const CHARS=['Random','Leon','Claire','Hunk','Jill','Ada','Chris','Umber Eyes','Canine','Lobo','Night Howl','Tundra'];
+function fill(s){
+  S=s; setMode(s.mode,true); $('bots').value=s.bots; $('people').value=s.people||1; $('player_name').value=s.player_name;
+  const tu=$('tu'); if(!tu.options.length&&ST) for(const v of ['',...(ST.patch_types||[])]){const o=document.createElement('option');o.value=v;
+    o.textContent=v?v.replace('TITLE_UPDATE_','Title update ').replace('MAIN_GAME','Main game').replace('PREMASTER','Premaster').replace('_','.'):'Not sent (launch roster)';
+    if(v===ST.default_tu)o.textContent+=' (recommended)';tu.appendChild(o);}
+  tu.value=s.tu||''; $('stage').value=s.stage||0; $('match_min').value=s.match_min||0;
+  document.querySelectorAll('.bn').forEach((e,i)=>e.value=s.bot_names[i]||'');
+  document.querySelectorAll('.bc').forEach((e,i)=>{ if(!e.options.length) for(const c of CHARS){const o=document.createElement('option');o.value=o.textContent=c;e.appendChild(o);} e.value=(s.bot_chars||[])[i]||'Random';});
+  for(const k of ['miss_chance','spread','fire_rate','shoot_range','speed','aim_speed','near','far','roll_chance']) $(k).value=s.bot[k];
+  $('move_shoot').checked=s.bot.move_shoot!==false;
+  $('reaction').value=s.bot.reaction[0]; $('burst').value=s.bot.burst[1]; $('burst_pause').value=s.bot.burst_pause[0]; $('shoot').checked=s.bot.shoot; $('creature').checked=s.bot.creature; $('infinite_ammo').checked=!!s.bot.infinite_ammo;
+  labels(); dirty=false;
+}
+function labels(){for(const k in SL){const e=$(k); if(e) $('v-'+k).textContent=SL[k](e.value);}
+  const j=S&&S.mode==='joiner'; $('bots').disabled=j; $('people').disabled=j; $('behaviour').style.opacity=j?.5:1;
+  const nb=+$('bots').value, np=+$('people').value, tot=Math.max(2,Math.min(6,nb+np));
+  $('people-note').textContent=j?'':'Real players, you included. A public match starts with '+tot+' players'+
+    (nb+np<2?' (a match needs 2, so it waits for one more person)':nb+np>6?' (a match holds 6)':'')+'.';}
+function collect(){
+  const r=+$('reaction').value;
+  return {mode:S.mode,bots:+$('bots').value,people:+$('people').value,tu:$('tu').value,stage:+$('stage').value,match_min:+$('match_min').value,player_name:$('player_name').value,
+    bot_names:[...document.querySelectorAll('.bn')].map(e=>e.value),
+    bot_chars:[...document.querySelectorAll('.bc')].map(e=>e.value),
+    bot:{shoot:$('shoot').checked,move_shoot:$('move_shoot').checked,aim_speed:+$('aim_speed').value,creature:$('creature').checked,infinite_ammo:$('infinite_ammo').checked,miss_chance:+$('miss_chance').value,spread:+$('spread').value,
+      fire_rate:+$('fire_rate').value,shoot_range:+$('shoot_range').value,reaction:[r,+(r+0.4).toFixed(1)],speed:+$('speed').value,
+      burst:[1,+$('burst').value],burst_pause:[+$('burst_pause').value,0],near:+$('near').value,far:+$('far').value,roll_chance:+$('roll_chance').value}};
+}
+function setMode(m,quiet){S.mode=m; document.querySelectorAll('#mode button').forEach(b=>b.classList.toggle('sel',b.dataset.v===m));
+  $('mode-note').textContent=m==='host'?'Your game hosts; up to 5 bots join and play on their own. With no bots it is a server for you and your friends.'
+    :'A recorded bot hosts and you join (1 bot, replayed - not autonomous).'; if(!quiet){dirty=true;labels();}}
+document.querySelectorAll('#mode button').forEach(b=>b.onclick=()=>setMode(b.dataset.v));
+document.querySelectorAll('input,select').forEach(e=>e.addEventListener('input',()=>{dirty=true;labels();}));
+let busy=false;
+async function post(path,body,msgId){
+  if(busy) return; busy=true; document.querySelectorAll('button').forEach(b=>b.disabled=true);
+  const M=$(msgId||'msg'); M.textContent='working...';
+  try{const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})});
+    const j=await r.json(); M.textContent=j.msg||j.error||''; M.className=j.error?'warn':'';
+    if(!j.error&&!msgId) dirty=false;}catch(e){M.textContent='panel not reachable'; M.className='warn';}
+  busy=false; document.querySelectorAll('#mode button,#su-choice button,#b-save,#b-restart,#b-play').forEach(b=>b.disabled=false);
+  poll();
+}
+$('b-start').onclick=()=>post('/api/start',collect());
+$('b-play').onclick=()=>post('/api/play',collect());
+let suChoice=null; // true = block achievements, false = allow, null = not chosen yet
+const ACH={installed:'Achievements: blocked.',outdated:'Achievements: blocked by an older blocker - Apply updates it.',
+  removed:'Achievements are NOT blocked: Steam restored the game file (after verifying game files). Apply puts the blocker back.',
+  missing:'Achievements: allowed (the game files are untouched).',
+  broken:'The blocker is in place but the original steam_api64.dll is missing - verify the game files in Steam, then Apply.'};
+function showSetup(su){
+  $('setup').hidden=!su.supported; $('b-play').hidden=!(su.supported&&su.game); $('b-start').classList.toggle('primary',$('b-play').hidden);
+  if(!su.supported) return;
+  const done=su.shortcut||su.blocker!=='missing';
+  if(suChoice===null&&su.game&&done) suChoice=su.blocker!=='missing'; // show what is installed
+  $('su-game').textContent=su.game?'Game: '+su.game:(su.game_error||'Game not found')+'.'; $('su-game').className=su.game?'note':'note warn';
+  $('su-ach').textContent=su.game?(done?ACH[su.blocker]:'Not set up yet: choose what happens to Steam achievements, then Install.'):'';
+  $('su-ach').className=(su.blocker==='removed'||su.blocker==='broken')?'note warn':'note';
+  $('su-short').textContent=su.game?(su.shortcut?'Shortcut "Re-Verse Offline": on your desktop and in the Start menu.':'No "Re-Verse Offline" shortcut yet - Install creates it.'):'';
+  document.querySelectorAll('#su-choice button').forEach(b=>b.classList.toggle('sel',suChoice!==null&&(b.dataset.v==='1')===suChoice));
+  $('b-setup').textContent=done?'Apply':'Install';
+  $('b-uninstall').hidden=!done; $('su-root').textContent=ST&&ST.root?'Settings and logs: '+ST.root:'';
+  if(!busy){$('b-setup').disabled=suChoice===null||!su.game; $('b-uninstall').disabled=false;}
+}
+$('b-uninstall').onclick=()=>{if(!confirm('Remove the shortcuts and the achievement blocker (if installed)? Your settings stay.'))return;
+  suChoice=null; post('/api/uninstall',{undo:true},'su-msg');};
+document.querySelectorAll('#su-choice button').forEach(b=>b.onclick=()=>{suChoice=b.dataset.v==='1'; if(ST) showSetup(ST.setup||{});});
+$('b-setup').onclick=()=>{const c=suChoice; suChoice=null; post('/api/setup',{block:c},'su-msg');};
+$('b-save').onclick=()=>post('/api/save',collect());
+$('b-stop').onclick=()=>{if(ST&&ST.in_match&&!confirm('Stopping the server kicks you out of the current match. Stop it?'))return; post('/api/stop');};
+$('b-restart').onclick=()=>{if(ST&&ST.in_match&&!confirm('Restarting kicks you out of the current match. Restart now?'))return; post('/api/restart',collect());};
+function dot(id,on,text){const e=$(id); e.className=on?'on':''; if(text) e.lastChild.textContent=text;}
+async function poll(){
+  try{const st=await (await fetch('/api/status')).json(); ST=st;
+    if(!S||!dirty) fill(st.settings);
+    dot('s-server',st.server); dot('s-tracker',st.tracker); dot('s-game',st.game); dot('s-match',st.in_match);
+    const up=st.since?Math.round((Date.now()/1000-st.since)/60):0;
+    $('s-detail').innerHTML=(st.server?`Running (pid ${st.server_pid}, ${up} min) - ${st.settings.mode==='host'?'you host':'bot hosts'}, ${st.settings.bots} bot(s).`:'Not running.')
+      +(st.in_match?` In a match with ${st.players_seen} player(s) visible.`:'')
+      +(st.restart_needed?' <span class="warn">Settings changed since start - restart to apply.</span>':'');
+    if(!busy){$('b-start').disabled=st.server; $('b-stop').disabled=!st.server;}
+    showSetup(st.setup||{});
+    $('events').textContent=st.events.join('\n')||'-';
+    const miss=CHARS.filter(c=>c!=='Random'&&!st.known_chars.includes(c));
+    $('chars-note').textContent=miss.length?'The bots cannot play '+miss.join(', ')+' yet. Play a match as that character (you host) and '+
+      'they learn it; until then that pick falls back to Random.':'The bots can play every character.';
+  }catch(e){$('s-detail').textContent='Panel not reachable - is panel.py running?';}
+}
+poll(); setInterval(poll,2000);
+</script></body></html>
