@@ -58,7 +58,10 @@ distributed in this repository; produce them from your own copy of the game.
 - **Collision paths**: resource paths appear as UTF-16 strings in scene files; hash them to find archive entries.
 
 ## Open questions
-- Creature `actionBits`: taken to be EExecuteActionType flags (0x4 normal attack) from the control tables; confirm in game.
+- Creature input: solved (protocol.md, *Creature fields*). Found with the debugger on the host's creature code
+  (decoded commands at the deserializer exits, `syncTransform` / `updateServerControl` flags) and by recording the
+  game as a joiner turned into a creature: a host-mode session where a bot died, replayed in *Bot hosts* mode
+  (`data/recordings/creature/`, local only: the replay, the joiner's decoded commands and `bowdec.py`).
 - Crash about 110-116 s after the bots' input streams start (seen four times). The bot timestamps used to start
   at 70 s instead of near 0; changed, effect unconfirmed.
 - Props (`SetModel`) collision placement from scene transforms.

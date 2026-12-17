@@ -218,26 +218,33 @@ func EncodeWindow(cmds []Cmd) ([]byte, []byte) {
 	return w.packBits(), w.out
 }
 
-// BOWUserCmd.actionBits: app.village.ThinkControl.EExecuteActionType flags. Each creature's control table
-// (PlayerBOWControllerThink.BOWPlayerControlActionTable) maps R2 to NORMAL_ATTACK, R1 to SPECIAL_SKILL and
-// L1 to ULTIMATE_SKILL.
+// BOWUserCmd.actionBits: input bits as PlayerBOWControllerThink.isExecuteActionType (0x140f31c70) reads them
+// for each EExecuteActionType: WALK is bit 0x1 and WHEEL bit 0x2; NORMAL_ATTACK 0x4, HEAVY_ATTACK 0x8,
+// SPECIAL_SKILL 0x10, ULTIMATE_SKILL 0x20, TURN 0x40 and WATCH_TURN 0x80 test their own value; IDLE has no bit.
+// While WALK is held the host moves the creature to the command's position (updateServerControl sets
+// ForceSyncPosition). Each creature's control table maps R2 to NORMAL_ATTACK, R1 to SPECIAL_SKILL and L1 to
+// ULTIMATE_SKILL.
 const (
-	BowActIdle         = 0x001
-	BowActWalk         = 0x002
+	BowActWalk         = 0x001
+	BowActWheel        = 0x002
 	BowActNormalAttack = 0x004
 	BowActHeavyAttack  = 0x008
 	BowActSpecialSkill = 0x010
 	BowActUltimate     = 0x020
 	BowActTurn         = 0x040
 	BowActWatchTurn    = 0x080
-	BowActWheel        = 0x100
+
+	// movement phase bits a real client adds while walking (recorded from the game as a joiner)
+	BowMoveStart = 0x8200
+	BowMoveLoop  = 0x8400
+	BowMoveStop  = 0x8800
 )
 
 // BowCmd is one creature command (field semantics in docs/protocol.md).
 type BowCmd struct {
 	TS                                   uint64
 	Pos                                  Vec3
-	RotY, Power, Wheel, MoveAngle, Watch float64 // MoveAngle / Watch in degrees
+	RotY, Power, Wheel, MoveAngle, Watch float64 // RotY radians; MoveAngle, Watch degrees
 	Warp, LookAt, Inhibit                bool
 	ActionBits                           uint16
 	Aim                                  *Aim
@@ -246,19 +253,44 @@ type BowCmd struct {
 	SpeedRate                            float64
 }
 
-func i16(v float64) []byte { return u16(uint16(clampI16(float64(int64(v * 2048.0))))) }
+// Creature (BOWUserCmd) floats go through one decoder (full 0x1411af260, delta 0x1411af390) with a mode per field.
+// Full: 3 = i16 of value*2048 (rotationY, movePower, wheelRateTarget, moveSpeedRate), 2 = u16 of (degrees+180)*100
+// (moveAngleTarget, watchDirTarget), 0 = i32 of value*2048 byte-masked against 0 (fireSlur).
+// Delta: 1 = size class + bytes (rotationY, fireSlur), 3 = the i16 byte-masked against the previous one
+// (movePower, wheelRateTarget, moveSpeedRate), 2 = the degree u16 byte-masked against the previous one.
+func q16(v float64) uint16 { return uint16(clampI16(math.RoundToEven(v * 2048))) }
 
-func degU16(deg float64) []byte {
-	v := deg + 180.0
-	if v >= 0 {
-		v = math.Mod(v, 360.0)
-	} else {
-		v = 360.0 - math.Mod(math.Abs(v), 360.0)
+func fullF(v float64) []byte { return u16(q16(v)) }
+
+// degU16v is the wire u16 for an angle in degrees.
+func degU16v(deg float64) uint16 {
+	v := math.Mod(deg+180, 360)
+	if v < 0 {
+		v += 360
 	}
-	return u16(uint16(int64(v * 100.0)))
+	return uint16(math.Round(v * 100))
 }
 
-// EncodeBowWindow encodes 1..5 creature commands -> (bits, bytes).
+// degBase is the u16 the game rebuilds from the previous decoded angle (0x14119bfd0, then truncation): the
+// float32 round trip can land one below the sent value, and the byte mask must use the game's number.
+func degBase(prev uint16) uint16 {
+	f := float32(float64(prev)/100 - 180)
+	x := float32(float64(f) + 180)
+	y := float32(math.Mod(float64(x), 360) * 100)
+	return uint16(int32(float64(y)))
+}
+
+func (w *writer) deltaF(cur, prev float64) {
+	d := cur - prev
+	k := cls(d)
+	w.class3(k)
+	w.out = append(w.out, enc(k, cur, d)...)
+}
+
+// EncodeBowWindow encodes 1..5 creature commands -> (bits, bytes). Field order as BOWUserCmd.deserialize
+// (0x14127a740 / 0x14127ab60): rotationY, movePower, wheelRateTarget, moveAngleTarget, watchDirTarget, bWarp,
+// bIsLookAtActive, bIsInhibitPlayerControl, actionBits, [aim], shellSync, shellSpread, fireSlur, moveSpeedRate.
+// RotY is radians; MoveAngle and Watch are degrees.
 func EncodeBowWindow(cmds []BowCmd) ([]byte, []byte) {
 	w := &writer{out: []byte{byte(len(cmds))}}
 	f := &cmds[0]
@@ -266,11 +298,11 @@ func EncodeBowWindow(cmds []BowCmd) ([]byte, []byte) {
 	for _, v := range f.Pos {
 		w.out = append(w.out, f32(v)...)
 	}
-	w.out = append(w.out, i16(f.RotY)...)
-	w.out = append(w.out, i16(f.Power)...)
-	w.out = append(w.out, i16(f.Wheel)...)
-	w.out = append(w.out, degU16(f.MoveAngle)...)
-	w.out = append(w.out, degU16(f.Watch)...)
+	w.out = append(w.out, fullF(f.RotY)...)
+	w.out = append(w.out, fullF(f.Power)...)
+	w.out = append(w.out, fullF(f.Wheel)...)
+	w.out = append(w.out, u16(degU16v(f.MoveAngle))...)
+	w.out = append(w.out, u16(degU16v(f.Watch))...)
 	w.bit(f.Warp)
 	w.bit(f.LookAt)
 	w.bit(f.Inhibit)
@@ -282,21 +314,18 @@ func EncodeBowWindow(cmds []BowCmd) ([]byte, []byte) {
 	}
 	w.pb(u32(f.ShellSync), make([]byte, 4))
 	w.pb(u32(f.ShellSpread), make([]byte, 4))
-	w.pb(u32(uint32(int32(f.FireSlur*2048.0))), make([]byte, 4))
-	w.out = append(w.out, i16(f.SpeedRate)...)
+	w.pb(u32(uint32(int32(f.FireSlur*2048))), make([]byte, 4))
+	w.out = append(w.out, fullF(f.SpeedRate)...)
 	prev := f
 	for i := 1; i < len(cmds); i++ {
 		c := &cmds[i]
 		w.pb(u64(c.TS), u64(prev.TS))
 		w.out = append(w.out, vecDelta(c.Pos, prev.Pos)...)
-		d := c.RotY - prev.RotY
-		k := cls(d)
-		w.class3(k)
-		w.out = append(w.out, enc(k, c.RotY, d)...)
-		w.pb(i16(c.Power), i16(prev.Power))
-		w.pb(i16(c.Wheel), i16(prev.Wheel))
-		w.pb(degU16(c.MoveAngle), degU16(prev.MoveAngle))
-		w.pb(degU16(c.Watch), degU16(prev.Watch))
+		w.deltaF(c.RotY, prev.RotY)
+		w.pb(fullF(c.Power), fullF(prev.Power))
+		w.pb(fullF(c.Wheel), fullF(prev.Wheel))
+		w.pb(u16(degU16v(c.MoveAngle)), u16(degBase(degU16v(prev.MoveAngle))))
+		w.pb(u16(degU16v(c.Watch)), u16(degBase(degU16v(prev.Watch))))
 		w.bit(c.Warp)
 		w.bit(c.LookAt)
 		w.bit(c.Inhibit)
@@ -313,11 +342,8 @@ func EncodeBowWindow(cmds []BowCmd) ([]byte, []byte) {
 		}
 		w.pb(u32(c.ShellSync), u32(prev.ShellSync))
 		w.pb(u32(c.ShellSpread), u32(prev.ShellSpread))
-		d = c.FireSlur - prev.FireSlur
-		k = cls(d)
-		w.class3(k)
-		w.out = append(w.out, enc(k, c.FireSlur, d)...)
-		w.pb(i16(c.SpeedRate), i16(prev.SpeedRate))
+		w.deltaF(c.FireSlur, prev.FireSlur)
+		w.pb(fullF(c.SpeedRate), fullF(prev.SpeedRate))
 		prev = c
 	}
 	return w.packBits(), w.out

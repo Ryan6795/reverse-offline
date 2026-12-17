@@ -134,7 +134,7 @@ type Brain struct {
 	Shooting   bool
 	Melee      bool    // creature form: chase the host instead of keeping shooting distance
 	MeleeSpeed float64 // m/s while chasing (0 = the survivor speed)
-	MeleeStop  float64 // m from the host where the chase stops (0 = 1.2); it resumes 1 m further out
+	MeleeStop  float64 // m from the host where the chase stops (0 = 1.2); it resumes 2.5 m further out
 	chasing    bool
 	Reloading  bool // set while the magazine reloads
 	State      string
@@ -599,7 +599,9 @@ func (b *Brain) Step(now, dt float64, h Host, resolved *nav.Vec) Action {
 			stop = 1.2
 		}
 		if !b.chasing {
-			stop++ // standing: let the host get a little further before following again
+			// standing: let the host get well clear before following again, so the creature walks in long
+			// strides (each stop and start restarts the host's walk action, which reads as sliding)
+			stop += 2.5
 		}
 		b.chasing = dist > stop
 		if b.chasing {
@@ -613,11 +615,6 @@ func (b *Brain) Step(now, dt float64, h Host, resolved *nav.Vec) Action {
 			moving = b.followPath(dt, speed)
 		} else {
 			b.path = nil
-			// too close for the distance it should keep (just after a hit): back off, if there is room
-			if away := yawTo(b.pos[0]-hx, b.pos[2]-hz); b.MeleeStop > 2 && dist < b.MeleeStop-1.5 && b.safeDir(away) {
-				b.stepTo(b.pos[0]+math.Sin(away), b.pos[2]+math.Cos(away), dt, speed*0.6)
-				moving = true
-			}
 		}
 	case b.rollT0 != nil:
 		t := now - *b.rollT0

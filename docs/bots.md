@@ -66,8 +66,8 @@ different learned characters; the panel can pin one per bot (`bot_characters` in
 | `hold_walk_bits` | 320 (0x0140) | `petientBits` sent while walking with the gun up (protocol.md); 272 (0x0110) is the standing-aim value |
 | `creature` | true | control the creature body after death |
 | `creature_attack_bits` | 4 | creature attack input (4 = normal attack, 0 = never attack, keep shooting distance) |
-| `creature_attack_range` | 2.8 | m: press the attack when the host is this close |
-| `creature_speed` | 4 | m/s while a creature follows you (it re-plans to your position 3 times a second) |
+| `creature_attack_range` | 1.9 | m: press the attack when you are this close to where your game has the creature |
+| `creature_speed` | 3 | m/s of the creature's walk loop (its start phase covers 1.4 m/s); it re-plans to your position 3 times a second |
 | `creature_follow` | 4.5 | m: between attacks the creature trails you at this distance |
 | `creature_attack_pause` | [3.5, 6] | s between attacks; when it is over the creature closes in for one hit, then drops back |
 | `fire_rate` | 8 | shots per second within a burst |

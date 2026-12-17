@@ -76,6 +76,9 @@ type botState struct {
 	bowAtkUntil   float64 // creature attack: button held until / next press at (stream seconds)
 	bowAtkNext    float64
 	bowAtkCount   int
+	bowGait       int     // creature movement phase as a real client reports it: gaitIdle..gaitStop
+	bowGaitT0     float64 // when the phase began (stream seconds)
+	bowFace       *float64
 	winTarget     uint32
 	combat        combat
 	quietUntil    time.Time
@@ -608,7 +611,7 @@ func (h *Handler) startStream(c *Ctx, st *botState, syn map[string]any) {
 	}
 	// creature attack: actionBits are EExecuteActionType flags (usercmd.BowAct*); every creature's control table
 	// has NORMAL_ATTACK on R2. "creature_attack_bits": 0 switches the attack off without a rebuild.
-	bowAtk, bowRange := uint16(usercmd.BowActNormalAttack), 2.8
+	bowAtk, bowRange := uint16(usercmd.BowActNormalAttack), 1.9
 	if v, ok := syn["creature_attack_bits"].(float64); ok && v >= 0 && v < 65536 {
 		bowAtk = uint16(v)
 	}
@@ -616,7 +619,7 @@ func (h *Handler) startStream(c *Ctx, st *botState, syn map[string]any) {
 		bowRange = v
 	}
 	// between attacks the creature trails the host at bowFollow m; every bowPause seconds it closes in for one hit
-	bowSpeed, bowFollow, bowPause := 4.0, 4.5, [2]float64{3.5, 6}
+	bowSpeed, bowFollow, bowPause := 3.0, 4.5, [2]float64{3.5, 6}
 	if v, ok := syn["creature_speed"].(float64); ok && v > 0 {
 		bowSpeed = v
 	}
@@ -648,6 +651,7 @@ func (h *Handler) startStream(c *Ctx, st *botState, syn map[string]any) {
 			target := netid.ID("RPC", name)
 			if target != st.winTarget {
 				st.win, st.bowWin, st.winTarget = nil, nil, target
+				st.bowGait, st.bowFace = gaitIdle, nil
 				if st.brain != nil {
 					st.brain.Reset()
 				}
@@ -661,9 +665,12 @@ func (h *Handler) startStream(c *Ctx, st *botState, syn map[string]any) {
 			creature := st.kind == "creature"
 			st.brain.Shooting = shootOn && !creature
 			st.brain.Melee, st.brain.MeleeSpeed = creature && creatureOn && bowAtk != 0, bowSpeed
+			if creature && st.bowGait != gaitLoop {
+				st.brain.MeleeSpeed = bowStartSpeed // the start motion covers ground slowly
+			}
 			st.brain.MeleeStop = bowFollow // trailing
 			if float64(k)/hz >= st.bowAtkNext {
-				st.brain.MeleeStop = bowRange * 0.6 // time for a hit: close in
+				st.brain.MeleeStop = bowRange * 0.5 // time for a hit: close in
 			}
 			var resolved *nav.Vec
 			if have && me.Name == name {
@@ -685,9 +692,9 @@ func (h *Handler) startStream(c *Ctx, st *botState, syn map[string]any) {
 				if st.brain.LOS {
 					los = "y"
 				}
-				h.log("hostbot", "bot %d cmd=(%.1f,%.1f,%.1f) host=(%.1f,%.1f,%.1f) d_xz=%.2f dy=%.2f state=%s ammo=%d shots=%d reload=%s los=%s",
+				h.log("hostbot", "bot %d cmd=(%.1f,%.1f,%.1f) host=(%.1f,%.1f,%.1f) d_xz=%.2f dy=%.2f state=%s ammo=%d shots=%d reload=%s los=%s kind=%s moving=%v",
 					c.BotNumber, p[0], p[1], p[2], me.X, me.Y, me.Z, math.Hypot(p[0]-me.X, p[2]-me.Z), p[1]-me.Y,
-					st.brain.State, cs.ammo, cs.shots, reload, los)
+					st.brain.State, cs.ammo, cs.shots, reload, los, st.kind, act.Moving)
 			}
 			ts := uint64(float64(k)*1000/hz) + 20
 			var A, B []byte
@@ -695,17 +702,20 @@ func (h *Handler) startStream(c *Ctx, st *botState, syn map[string]any) {
 				if !creatureOn {
 					return nil
 				}
-				power := 0.0
-				if act.Moving {
-					power = 1
-				}
+				power, bits, wheel, moveYaw, look := st.creatureGait(t, act)
+				body := *st.bowFace
 				// in reach of the host: face it and press the attack (a short press, then a pause)
-				body, look, bits := act.Body, act.Look, uint16(0)
+				// measure the reach from where the host has the body (it trails the commanded position while the
+				// walk starts and drifts on through the stop motion)
 				p := *act.Pos
+				if resolved != nil {
+					p = *resolved
+				}
 				dx, dz := hp.X-p[0], hp.Z-p[2]
 				if bowAtk != 0 && math.Hypot(dx, dz) <= bowRange && math.Abs(hp.Y-p[1]) < 2 {
 					body = math.Atan2(dx, dz)
 					look = body
+					*st.bowFace = body
 					if t >= st.bowAtkNext {
 						st.bowAtkUntil, st.bowAtkNext = t+0.25, t+bowPause[0]+rand.Float64()*(bowPause[1]-bowPause[0])
 						if st.bowAtkCount++; st.bowAtkCount%10 == 1 {
@@ -714,11 +724,12 @@ func (h *Handler) startStream(c *Ctx, st *botState, syn map[string]any) {
 					}
 				}
 				if t < st.bowAtkUntil {
-					bits, power = bowAtk, 0
+					bits, power, wheel = bowAtk|(bits&0xff00), 0, 0
 				}
-				st.bowWin = append(st.bowWin, usercmd.BowCmd{TS: ts, Pos: usercmd.Vec3(*act.Pos), RotY: wrapAngle(body),
-					Power: power, MoveAngle: wrapAngle(body) * 180 / math.Pi, Watch: wrapAngle(look) * 180 / math.Pi,
-					ActionBits: bits, SpeedRate: 1})
+				cmd := usercmd.BowCmd{TS: ts, Pos: usercmd.Vec3(*act.Pos), RotY: wrapAngle(body),
+					Power: power, Wheel: wheel, MoveAngle: wrapAngle(moveYaw) * 180 / math.Pi,
+					Watch: wrapAngle(look) * 180 / math.Pi, ActionBits: bits, SpeedRate: 1}
+				st.bowWin = append(st.bowWin, cmd)
 				if len(st.bowWin) > 5 {
 					st.bowWin = st.bowWin[len(st.bowWin)-5:]
 				}
@@ -821,4 +832,79 @@ func (h *Handler) startStream(c *Ctx, st *botState, syn map[string]any) {
 		}
 	}
 	c.Schedule(0.3, tick(0))
+}
+
+// Creature movement as a real client sends it (recorded from the game as a joiner, 2026-12-17): a walk is a
+// start phase (MOVE_START|WALK, ~0.8 s, ~1.3 m/s while the creature turns into the direction), a loop
+// (MOVE_LOOP|WALK, ~3 m/s) and a stop (MOVE_STOP, walk released, movePower easing to 0 over ~1.5 s while the
+// stop motion carries the body on). While the facing lags the direction the client adds WHEEL with
+// wheelRateTarget +-1. watchDirTarget follows the move direction while walking. Without the phase bits the
+// host moves the body to the commanded positions but never runs the walk cycle (a frozen, gliding pose).
+const (
+	gaitIdle = iota
+	gaitStart
+	gaitLoop
+	gaitStop
+
+	bowStartSpeed = 1.4
+	bowStartTime  = 0.8
+	bowStopTime   = 1.6
+	bowTurnRate   = 4.0 // rad/s
+)
+
+func (st *botState) setGait(g int, t float64) {
+	if st.bowGait != g {
+		st.bowGait, st.bowGaitT0 = g, t
+	}
+}
+
+// creatureGait advances the movement phase and returns movePower, actionBits, wheelRateTarget, the move
+// direction and the watch direction (radians).
+func (st *botState) creatureGait(t float64, act brain.Action) (float64, uint16, float64, float64, float64) {
+	if st.bowFace == nil {
+		f := act.Body
+		st.bowFace = &f
+	}
+	moveYaw, look := act.MoveYaw, act.Look
+	if act.Moving {
+		switch st.bowGait {
+		case gaitIdle, gaitStop:
+			st.setGait(gaitStart, t)
+		case gaitStart:
+			if t-st.bowGaitT0 >= bowStartTime {
+				st.setGait(gaitLoop, t)
+			}
+		}
+	} else {
+		switch st.bowGait {
+		case gaitStart, gaitLoop:
+			st.setGait(gaitStop, t)
+		case gaitStop:
+			if t-st.bowGaitT0 >= bowStopTime {
+				st.setGait(gaitIdle, t)
+			}
+		}
+	}
+	var power, wheel float64
+	var bits uint16
+	switch st.bowGait {
+	case gaitStart, gaitLoop:
+		power, bits, look = 1, usercmd.BowMoveStart|usercmd.BowActWalk, moveYaw
+		if st.bowGait == gaitLoop {
+			bits = usercmd.BowMoveLoop | usercmd.BowActWalk
+		}
+		// turn the facing toward the direction of travel; WHEEL while it lags
+		d := wrapAngle(moveYaw - *st.bowFace)
+		step := bowTurnRate / 80
+		*st.bowFace = wrapAngle(*st.bowFace + math.Max(-step, math.Min(step, d)))
+		if math.Abs(d) > 10*math.Pi/180 {
+			bits |= usercmd.BowActWheel
+			wheel = -math.Copysign(1, d)
+		}
+	case gaitStop:
+		power, bits, moveYaw, look = math.Exp(-4.5*(t-st.bowGaitT0)), usercmd.BowMoveStop, *st.bowFace, *st.bowFace
+	default:
+		moveYaw = *st.bowFace
+	}
+	return power, bits, wheel, moveYaw, look
 }

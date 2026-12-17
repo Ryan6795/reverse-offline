@@ -176,9 +176,26 @@ Invalid action states (e.g. st86 0x0100 or 0x0800) crash the host.
 ### Creature fields (BOWUserCmd)
 Base UserCmd: timestamp, position, rotationY, movePower, watchDirTarget, moveAngleTarget, wheelRateTarget,
 bWarp, camShieldPoint, camRayStartPoint, shellSync. BOWUserCmd adds actionBits (u16), shellSpread, fireSlur,
-bIsLookAtActive, bIsInhibitPlayerControl, moveSpeedRate. Facing and move angles are serialized in degrees as
-`((deg + 180) mod 360) * 100`. Built by `RemoteBOW.createUserCmd` (0x140a62e10). The actionBits are
-`ThinkControl.EExecuteActionType` flags (IDLE 0x1, WALK 0x2, NORMAL_ATTACK 0x4, HEAVY_ATTACK 0x8, SPECIAL_SKILL
-0x10, ULTIMATE_SKILL 0x20, TURN 0x40, WATCH_TURN 0x80, WHEEL 0x100): every creature's control table
-(`PlayerBOWControllerThink.BOWPlayerControlActionTable`, a user file in the archive) maps R2 to NORMAL_ATTACK,
-R1 to SPECIAL_SKILL, L1 to ULTIMATE_SKILL and L2 to lock-on. Read from the data, not yet confirmed on the wire. The host never builds commands for its own character (`updateControlHost` is empty).
+bIsLookAtActive, bIsInhibitPlayerControl, moveSpeedRate. Wire order (BOWUserCmd.deserialize 0x14127a740 full /
+0x14127ab60 delta): rotationY, movePower, wheelRateTarget, moveAngleTarget, watchDirTarget, bWarp,
+bIsLookAtActive, bIsInhibitPlayerControl, actionBits, [aim], shellSync, shellSpread, fireSlur, moveSpeedRate.
+The floats go through one decoder (0x1411af260 full, 0x1411af390 delta) with a mode per field:
+
+| field | full | delta |
+|---|---|---|
+| rotationY (radians) | i16 of value*2048 | size class + bytes (as survivor floats) |
+| movePower, wheelRateTarget, moveSpeedRate | i16 of value*2048 | that i16 byte-masked against the previous one |
+| moveAngleTarget, watchDirTarget (degrees, absolute: atan2(dx, dz)) | u16 of (deg+180)*100 | that u16 byte-masked against the previous one, rebuilt by the game from its float (can be one lower) |
+| fireSlur | i32 of value*2048 byte-masked against 0 | size class + bytes |
+
+actionBits, as `PlayerBOWControllerThink.isExecuteActionType` (0x140f31c70) tests them: WALK 0x1, WHEEL 0x2,
+NORMAL_ATTACK 0x4, HEAVY_ATTACK 0x8, SPECIAL_SKILL 0x10, ULTIMATE_SKILL 0x20, TURN 0x40, WATCH_TURN 0x80 (IDLE has
+no bit). Every creature's control table (`BOWPlayerControlActionTable`, a user file in the archive) maps R2 to
+NORMAL_ATTACK, R1 to SPECIAL_SKILL and L1 to ULTIMATE_SKILL. A real client (recorded as a joiner) also reports its
+movement phase in the high bits: 0x8200 start (~0.8 s, the creature turns into the direction and covers ~1.3 m/s),
+0x8400 walk loop (~3 m/s), 0x8800 stop (walk released, movePower easing to 0 over ~1.5 s while the stop motion
+carries the body ~1.3 m), then 0. While the facing (rotationY) lags the move direction it adds WHEEL with
+wheelRateTarget +-1, and watchDirTarget equals moveAngleTarget while walking. While WALK is held the host moves the
+body to the command positions (`updateServerControl` sets ForceSyncPosition); without the phase bits it never
+runs the walk cycle and the body glides in a frozen pose. A client sends nothing else for its creature: no
+ActionSync answers and no object records (the host owns and simulates the body). The host never builds commands for its own character (`updateControlHost` is empty).
