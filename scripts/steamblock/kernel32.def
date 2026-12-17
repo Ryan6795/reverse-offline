@@ -1,0 +1,10 @@
+LIBRARY kernel32.dll
+EXPORTS
+  LoadLibraryA
+  GetProcAddress
+  GetPrivateProfileIntA
+  GetModuleFileNameA
+  CreateFileA
+  WriteFile
+  CloseHandle
+  VirtualAlloc
