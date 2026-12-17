@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 
 	"github.com/klauspost/compress/zstd"
 )
@@ -141,7 +142,7 @@ func (p *Pak) Magics(w io.Writer) {
 	}
 }
 
-// Dump extracts every entry whose content starts with magic to dir as <hash_lower>_<hash_upper>.<ext>.
+// Dump extracts every entry whose content starts with magic (a prefix of the first 4 bytes) to dir as <hash_lower>_<hash_upper>.<ext>.
 func (p *Pak) Dump(magic, dir, ext string) (int, error) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return 0, err
@@ -149,7 +150,7 @@ func (p *Pak) Dump(magic, dir, ext string) (int, error) {
 	n := 0
 	for _, e := range p.Entries {
 		h, err := p.Read(e, 4)
-		if err != nil || string(h) != magic {
+		if err != nil || !strings.HasPrefix(string(h), magic) { // a prefix, so "USR" matches "USR\x00"
 			continue
 		}
 		data, err := p.Read(e, 0)
