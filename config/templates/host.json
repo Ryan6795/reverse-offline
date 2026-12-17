@@ -1,0 +1,79 @@
+{
+ "name": "game host 14: multi-bot, generated join (hellos + own PlayerJoin, no recorded upload), combat brain, creature control",
+ "bots_host": false,
+ "bot_representative": false,
+ "after_ready": [
+  "0301 {bt} {gt} 0000 0001 0002 0101"
+ ],
+ "index_replies": {
+  "0102": "0103",
+  "0104": {
+   "data": [
+    "20 00000001 01 00 ff 00 11 42 40 40 dd000000069600c40101cd0204{botslot}00df0000000100ce {gt} ce8e4edd270001c41c414c4c0000000000000000000000000000000000010000000100000000"
+   ]
+  }
+ },
+ "reply_op1_with_op2": true,
+ "ack_only_data": true,
+ "rpc_replies": {
+  "cef7a30be3cedf0181300100": "dd000000059500c4010104cd021c00cef7a30be3cedf01813001{slot}",
+  "cef7a30be3ce391c5c75": "dd000000059500c4010104cd021d00cef7a30be3cedf01813002{slot}",
+  "cef7a30be3cedf0181300500": "dd000000059500c4010104cd022000cef7a30be3cedf01813005{slot}",
+  "cef7a30be3cedf0181300600": "dd000000059500c4010104cd022100cef7a30be3cedf01813006{slot}",
+  "cef7a30be3cedf0181300700": "dd000000059500c4010104cd022200cef7a30be3cedf01813007{slot}",
+  "cef7a30be3cedf0181300800": "dd000000059500c4010104cd022300cef7a30be3cedf01813008{slot}",
+  "ce{puppet}0400ce": [
+   "11:dd000000049500c40101cd0204cd02db00ceb854c6280503",
+   "11:dd000000049500c40101cd0204cd02dc00ceb854c6280503",
+   "31:dd000000059500c4010104cd02dd00cef7a30be3ce897b0af8{slot}9795ce1ca3d4970000{slot}0095ce1ca3d4970000{slot}0195ce1ca3d4970000{slot}0295ce1ca3d4970000{slot}0395ce1ca3d4970000{slot}0495ce1ca3d4970000{slot}0595ce1ca3d4970000{slot}06",
+   "31:dd000000059500c4010104cd02de00cef7a30be3cedf01813003{slot}",
+   "51:dd000000079500c40101cd0324cd02df00ce198a4b2c000accffff00",
+   "51:dd000000079500c40101cd0324cd02e000ce{puppet}000accffff00"
+  ],
+  "cec282cdec0400ce": [
+   "51:dd000000079500c40101cd0324cd032200cec282cdec000accffff00",
+   "31:dd000000049500c4010104cd032300ce6e518f98cee0c614c0{slot}",
+   "11:dd000000049500c40101cd0204cd033200cec282cdec117d"
+  ],
+  "ce6e518f98ce48c145a4": [
+   "31:dd000000049500c4010104cd031100ce6e518f98cee0c614c0{slot}"
+  ]
+ },
+ "accept_ownership": true,
+ "survivor_ready": [
+  "11:dd000000049500c40101cd0204cd02e100ce85a776130503",
+  "51:dd000000079500c40101cd0324cd02e200ce{A}000accffff00",
+  "11:dd000000049500c40101cd0204cd02e300ce85a776130503",
+  "11:dd000000049500c40101cd0204cd02e400ce{B}0500",
+  "31:dd000000059500c4010104cd02e800cef7a30be3cedf01813004{slot}"
+ ],
+ "usercmd_synth": {
+  "mode": "roam",
+  "hz": 80,
+  "seconds": 3600,
+  "speed": 3.7,
+  "near": 8.0,
+  "far": 15.0,
+  "catchup": 24.0,
+  "warp": 150.0,
+  "aim_cone_deg": 9.0,
+  "roll_chance": 0.55,
+  "dodge_cooldown": 2.5,
+  "shoot": true,
+  "move_shoot": true,
+  "aim_speed": 1.8,
+  "shoot_range": 22.0,
+  "fire_rate": 9.0,
+  "creature": true,
+  "reaction": [
+   0.6,
+   1.0
+  ],
+  "spread": 0.9,
+  "infinite_ammo": false,
+  "miss_chance": 0.55
+ },
+ "rewrite_join": false,
+ "organic_join": true,
+ "player_join_account": true
+}

@@ -1,0 +1,12 @@
+{
+ "name": "JOINER MODE: bot hosts, replays host_timer7 (through SwitchTimerMsg) with counted event gates",
+ "bots_host": true,
+ "bot_representative": true,
+ "reply_op1_with_op2": true,
+ "index_replies": {
+  "0101": "010201",
+  "0103": "010400"
+ },
+ "after_ready": [],
+ "replay": "data/recordings/host_timer7_f2722fd2.log"
+}
