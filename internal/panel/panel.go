@@ -65,9 +65,9 @@ type Settings struct {
 func defaults() Settings {
 	return Settings{Mode: "host", Bots: 3, People: 1, Port: 5080, TU: httpapi.DefaultTU, PlayerName: "Player", BotNames: []string{"Bot 1", "Bot 2", "Bot 3", "Bot 4", "Bot 5"},
 		BotChars: []string{"Random", "Random", "Random", "Random", "Random"},
-		Bot: map[string]any{"shoot": true, "fire_rate": 8.0, "burst": []any{4.0, 8.0}, "burst_pause": []any{0.6, 1.5},
-			"miss_chance": 0.15, "spread": 0.4, "shoot_range": 22.0, "reaction": []any{0.6, 1.0}, "speed": 3.7,
-			"near": 8.0, "far": 15.0, "roll_chance": 0.55, "dodge_cooldown": 2.5, "aim_cone_deg": 9.0, "creature": true,
+		Bot: map[string]any{"shoot": true, "fire_rate": 8.0, "burst": []any{5.0, 10.0}, "burst_pause": []any{0.4, 1.0},
+			"miss_chance": 0.05, "spread": 0.25, "shoot_range": 28.0, "reaction": []any{0.3, 0.7}, "speed": 3.9,
+			"near": 7.0, "far": 14.0, "roll_chance": 0.7, "dodge_cooldown": 1.8, "aim_cone_deg": 12.0, "creature": true,
 			"move_shoot": true, "aim_speed": 1.8, "infinite_ammo": false}}
 }
 

@@ -71,24 +71,24 @@ different learned characters; the panel can pin one per bot (`bot_characters` in
 | `creature_follow` | 4.5 | m: between attacks the creature trails you at this distance |
 | `creature_attack_pause` | [3.5, 6] | s between attacks; when it is over the creature closes in for one hit, then drops back |
 | `fire_rate` | 8 | shots per second within a burst |
-| `burst` | [4, 8] | shots per burst (min, max) |
-| `burst_pause` | [0.6, 1.5] | seconds between bursts |
-| `miss_chance` | 0.15 | fraction of bursts aimed as clear misses |
-| `spread` | 0.4 | m, aim offset of other bursts |
-| `shoot_range` | 22 | m |
-| `reaction` | [0.6, 1.0] | s before opening fire after seeing you |
+| `burst` | [5, 10] | shots per burst (min, max) |
+| `burst_pause` | [0.4, 1.0] | seconds between bursts |
+| `miss_chance` | 0.05 | fraction of bursts aimed as clear misses |
+| `spread` | 0.25 | m, aim offset of other bursts |
+| `shoot_range` | 28 | m |
+| `reaction` | [0.3, 0.7] | s before opening fire after seeing you |
 | `memory` | 2 | s a bot stays alert after losing sight of you: if you reappear within this it fires without a new reaction delay |
 | `lead` | 0.2 | s of your movement the bot aims ahead of you |
 | `aim_track` | 14 | how fast the aim follows its target, 1/s (higher snaps faster) |
-| `speed` | 3.7 | run speed, m/s |
-| `near`, `far` | 8, 15 | preferred distance from you, m |
+| `speed` | 3.9 | run speed, m/s |
+| `near`, `far` | 7, 14 | preferred distance from you, m |
 | `catchup` | 24 | m; further than this the bot runs back toward you |
 | `warp` | 150 | m; further than this the bot is placed near you |
 | `spacing` | 9 | m between bots |
 | `roam_chance` | 0.3 | chance a relocation is a wander away from you |
-| `roll_chance` | 0.55 | roll instead of strafe when dodging |
-| `dodge_cooldown` | 2.5 | s |
-| `aim_cone_deg` | 9 | your facing within this of a bot counts as aiming at it |
+| `roll_chance` | 0.7 | roll instead of strafe when dodging |
+| `dodge_cooldown` | 1.8 | s |
+| `aim_cone_deg` | 12 | your facing within this of a bot counts as aiming at it |
 | `turn_rate` | 7 | rad/s body turn speed |
 
 Other script keys: `organic_join` (generated join), `rpc_replies` / `survivor_ready` (templated replies;
