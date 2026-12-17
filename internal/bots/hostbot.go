@@ -69,6 +69,7 @@ type botState struct {
 	hostChar      *netid.Char
 	hostCharID    []byte
 	survSent      bool
+	survReadyFor  string // survivor body the survivor messages were last sent for (respawns need them again)
 	streamStarted bool
 	brain         *brain.Brain
 	win           []usercmd.Cmd
@@ -507,19 +508,29 @@ func (h *Handler) handleMsg(c *Ctx, st *botState, plain []byte, script map[strin
 		st.puppetOK = true
 	}
 	// survivor confirmed -> survivor messages + SurvivorReady, start the input stream
-	if sv, ok := script["survivor_ready"].([]any); ok && st.puppetOK && !st.survSent && st.char != nil &&
+	// A survivor respawned after a creature life gets the same messages again (body ready etc.), all but the
+	// loading-phase ReadyProgress: without them the host never arms the new body and its shots stop firing.
+	if sv, ok := script["survivor_ready"].([]any); ok && st.puppetOK && st.char != nil && st.survReadyFor != st.char.Name &&
 		st.kind == "survivor" && st.hostChar != nil &&
 		bytes.Contains(plain, append(append([]byte{0xce}, st.charID...), 4, 0, 0xce)) {
-		st.survSent = true
+		respawn := st.survSent
+		st.survSent, st.survReadyFor = true, st.char.Name
 		for k, it := range sv {
 			s, _ := it.(string)
+			if respawn && strings.Contains(strings.ReplaceAll(s, " ", ""), "cef7a30be3cedf018130") {
+				continue
+			}
 			s = strings.NewReplacer("{A}", hex.EncodeToString(st.hostCharID), "{B}", hex.EncodeToString(st.charID)).
 				Replace(h.subst(strings.ReplaceAll(s, " ", ""), st))
 			fl, ph := splitRule(s)
 			b, _ := hex.DecodeString(ph)
 			c.Schedule(0.05+0.02*float64(k), h.sendReliable(c, st, b, fl, "survivor msg"))
 		}
-		h.log("hostbot", "bot %d survivor %s confirmed -> SurvivorReady", c.BotNumber, st.char.Name)
+		if respawn {
+			h.log("hostbot", "bot %d respawned survivor %s confirmed -> survivor messages", c.BotNumber, st.char.Name)
+		} else {
+			h.log("hostbot", "bot %d survivor %s confirmed -> SurvivorReady", c.BotNumber, st.char.Name)
+		}
 		if syn, ok := script["usercmd_synth"].(map[string]any); ok && !st.streamStarted {
 			st.streamStarted = true
 			h.startStream(c, st, syn)
