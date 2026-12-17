@@ -36,7 +36,9 @@ States: **hold** (stand at a spot, shoot in bursts), **relocate** (walk to a new
   a 5 s grace period after you respawn. With `move_shoot` (default) a bot keeps walking its path while the gun is
   up, at `aim_speed` instead of `speed`, and runs again when it lowers the gun between bursts; it never shoots
   during a dodge (roll or strafe). Without `move_shoot` it stands still to shoot. One aim offset per burst (`miss_chance` of
-  them clear misses 1.2-2.2 m beside you, otherwise within `spread`), eased toward smoothly. Bursts of
+  them clear misses 1.2-2.2 m beside you, otherwise within `spread`), eased toward at `aim_track` and led `lead` s
+  ahead of where you are moving. After losing sight of you a bot stays alert for `memory` s, so peeking back out
+  draws fire at once. Bursts of
   `burst` shots at `fire_rate`, then `burst_pause`. The gun is lowered between bursts.
 - **Reload**: handled in hostbot exactly like a real client (see protocol.md); the brain doesn't fire while
   reloading.
@@ -75,6 +77,9 @@ different learned characters; the panel can pin one per bot (`bot_characters` in
 | `spread` | 0.4 | m, aim offset of other bursts |
 | `shoot_range` | 22 | m |
 | `reaction` | [0.6, 1.0] | s before opening fire after seeing you |
+| `memory` | 2 | s a bot stays alert after losing sight of you: if you reappear within this it fires without a new reaction delay |
+| `lead` | 0.2 | s of your movement the bot aims ahead of you |
+| `aim_track` | 14 | how fast the aim follows its target, 1/s (higher snaps faster) |
 | `speed` | 3.7 | run speed, m/s |
 | `near`, `far` | 8, 15 | preferred distance from you, m |
 | `catchup` | 24 | m; further than this the bot runs back toward you |

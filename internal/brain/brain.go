@@ -30,6 +30,10 @@ type Config struct {
 	// MoveShoot: keep walking a path while the gun is up (at AimSpeed) instead of stopping to shoot.
 	MoveShoot bool
 	AimSpeed  float64 // m/s while aiming
+	// Lead: s of host movement to aim ahead of a moving host. AimTrack: how fast the aim follows its target (1/s).
+	// Memory: s a bot stays alert after losing sight of the host, so it fires without a new reaction delay
+	// when the host peeks again.
+	Lead, AimTrack, Memory float64
 }
 
 // Defaults match the Python defaults.
@@ -37,7 +41,7 @@ func Defaults() Config {
 	return Config{Speed: 3.7, Near: 8, Far: 15, Catchup: 24, Warp: 150, AimConeDeg: 9, RollChance: 0.55,
 		DodgeCooldown: 2.5, ShootRange: 22, FireRate: 3, Burst: [2]int{2, 4}, BurstPause: [2]float64{1.5, 4},
 		Reaction: [2]float64{0.6, 1.0}, TurnRate: 7, Spread: 0.9, MissChance: 0.55, Spacing: 9, RoamChance: 0.3, Shoot: true,
-		MoveShoot: true, AimSpeed: 1.8}
+		MoveShoot: true, AimSpeed: 1.8, Lead: 0.2, AimTrack: 14, Memory: 2}
 }
 
 // FromMap overlays values from a JSON object.
@@ -64,6 +68,9 @@ func FromMap(m map[string]any) Config {
 	f("spacing", &c.Spacing)
 	f("roam_chance", &c.RoamChance)
 	f("aim_speed", &c.AimSpeed)
+	f("lead", &c.Lead)
+	f("aim_track", &c.AimTrack)
+	f("memory", &c.Memory)
 	pair := func(k string) ([2]float64, bool) {
 		a, ok := m[k].([]any)
 		if !ok || len(a) < 2 {
@@ -149,6 +156,9 @@ type Brain struct {
 	body, y    *float64
 	losT       float64
 	seenSince  *float64
+	lostAt     float64     // when line of sight was lost (0: in sight, or forgotten)
+	hostPrev   *[4]float64 // last distinct host position (x, y, z) and when it was seen
+	hostVel    nav.Vec     // smoothed host velocity, m/s
 	lastHost   *[2]float64
 	graceUntil float64
 	aimOff     nav.Vec
@@ -468,6 +478,33 @@ func (b *Brain) lineOfSight(hx, hy, hz float64) bool {
 
 func clampf(v, lo, hi float64) float64 { return math.Max(lo, math.Min(hi, v)) }
 
+// trackHost keeps a smoothed estimate of the host's velocity. The host position arrives less often than the
+// bot ticks, so the velocity is measured between distinct positions; a jump (respawn) resets it.
+func (b *Brain) trackHost(now, hx, hy, hz float64) {
+	p := b.hostPrev
+	if p == nil || dist2(hx, hz, p[0], p[2]) > 15 {
+		b.hostPrev, b.hostVel = &[4]float64{hx, hy, hz, now}, nav.Vec{}
+		return
+	}
+	el := now - p[3]
+	if hx == p[0] && hz == p[2] {
+		if el > 0.3 { // no new position for a while: the host stood still
+			b.hostVel, p[3] = nav.Vec{}, now
+		}
+		return
+	}
+	if el <= 0 {
+		return
+	}
+	vx, vz := (hx-p[0])/el, (hz-p[2])/el
+	if sp := math.Hypot(vx, vz); sp > 7 { // faster than a survivor runs: clamp
+		vx, vz = vx*7/sp, vz*7/sp
+	}
+	b.hostVel[0] += (vx - b.hostVel[0]) * 0.5
+	b.hostVel[2] += (vz - b.hostVel[2]) * 0.5
+	b.hostPrev = &[4]float64{hx, hy, hz, now}
+}
+
 // Step advances one tick. resolved is the bot's position as the host simulates it (nil if unknown): the host
 // runs collision for remote players, so a growing gap to the commanded position means the bot hit something.
 func (b *Brain) Step(now, dt float64, h Host, resolved *nav.Vec) Action {
@@ -629,17 +666,25 @@ func (b *Brain) Step(now, dt float64, h Host, resolved *nav.Vec) Action {
 		b.graceUntil, b.seenSince = now+5, nil
 	}
 	b.lastHost = &[2]float64{hx, hz}
+	b.trackHost(now, hx, hy, hz)
 	if now-b.losT > 0.2 {
 		b.losT = now
 		b.LOS = dist < b.c.ShootRange && b.lineOfSight(hx, hy, hz)
 	}
 	if b.LOS {
+		b.lostAt = 0
 		if b.seenSince == nil {
 			s := now + uniform(b.c.Reaction[0], b.c.Reaction[1])
 			b.seenSince = &s
 		}
-	} else {
-		b.seenSince = nil
+	} else if b.seenSince != nil {
+		// stay alert for a moment: a host peeking back out is fired at without a fresh reaction delay
+		if b.lostAt == 0 {
+			b.lostAt = now
+		}
+		if now-b.lostAt > b.c.Memory {
+			b.seenSince, b.lostAt = nil, 0
+		}
 	}
 	canShoot := b.Shooting && b.LOS && b.seenSince != nil && now >= *b.seenSince && now >= b.graceUntil &&
 		b.rollT0 == nil && !b.Reloading && (!moving || b.wasFiring || (b.c.MoveShoot && now >= b.strafeTill))
@@ -656,12 +701,14 @@ func (b *Brain) Step(now, dt float64, h Host, resolved *nav.Vec) Action {
 				b.aimOff = nav.Vec{uniform(-sp, sp), uniform(-0.3, 0.3), uniform(-sp, sp)}
 			}
 		}
-		target := nav.Vec{hx + b.aimOff[0], hy + 1.1 + b.aimOff[1], hz + b.aimOff[2]}
+		// aim where the host is going, not where it was
+		lx, lz := b.hostVel[0]*b.c.Lead, b.hostVel[2]*b.c.Lead
+		target := nav.Vec{hx + lx + b.aimOff[0], hy + 1.1 + b.aimOff[1], hz + lz + b.aimOff[2]}
 		if b.aimPt == nil {
 			t := target
 			b.aimPt = &t
 		}
-		k := math.Min(1, 8*dt)
+		k := math.Min(1, b.c.AimTrack*dt)
 		for i := 0; i < 3; i++ {
 			b.aimPt[i] += (target[i] - b.aimPt[i]) * k
 		}
